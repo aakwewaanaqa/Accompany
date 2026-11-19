@@ -9,10 +9,11 @@ import Foundation
 import simd
 
 struct Camera {
-    var yaw     : Double = 0
-    var pitch   : Double = 0
-    var pos     : CVec3<Space.World> = [0, 0, 1000].toCVec3()
-    var distance: Double = 1000
+    // 預設從右前上方斜看原點：pos = −forward × distance。
+    var yaw     : Degree = 315    // = -45°，往左轉 45°
+    var pitch   : Degree = -180 / 6
+    var pos     : CVec3<Space.World> = [122.5, 100, 122.5].toCVec3()
+    var distance: Double = 200
     var focal   : Double = 1000
     var near    : Double = 1      // 比這個還近的點不畫，避免除以接近 0 的深度
     
@@ -37,20 +38,39 @@ struct Camera {
         right.raw.cross(forward.raw).toCVec3()
     }
 
+    private var worldToViewRotationMtx : Vec4x4 {
+        Vec4x4.rotationMtrx(rows: right.raw, up.raw, -forward.raw)
+    }
+    private var viewToWorldRotationMtx : Vec4x4 {
+        worldToViewRotationMtx.transpose
+    }
+    
     // World → View = R · T(−pos)：先換原點，再換軸。
     // 第三個 row 放 −forward，View 才會跟 World 一樣是右手系、相機往 −Z 看。
     var view : Vec4x4 {
-        Vec4x4.rotation(rows: right.raw, up.raw, -forward.raw) * Vec4x4.translation(-pos.raw)
+        worldToViewRotationMtx * Vec4x4.translationMtrx(-pos.raw)
     }
 
     func toView(_ p: CVec3<Space.World>) -> CVec3<Space.View> {
-        (view * p.raw.xyzw()).toCVec3(Space.View.self)
+        view.transformPoint(p.raw).toCVec3(Space.View.self)
     }
 
-    // View → 螢幕：透視除法，再把 y 翻成往下。點在相機後面或太靠近相機時回傳 nil。
+    // View → 螢幕：透視除法，再把 y 翻成往下。點在相機後面時回傳 nil。
+    // 不用 near 擋：裁切後的端點剛好落在 near 上，浮點誤差會讓它被誤擋。near 交給 clip 處理。
     func project(_ v: CVec3<Space.View>) -> CGPoint? {
         let depth = -v.z
-        guard depth > near else { return nil }
+        guard depth > 0 else { return nil }
         return CGPoint(x: focal * v.x / depth, y: -focal * v.y / depth)
+    }
+}
+
+extension Camera {
+    mutating func fly(_ dir: CVec3<Space.View>,_ dt: Double) {
+        pos += (viewToWorldRotationMtx.transformDirection(dir.raw) * dt).toCVec3(Space.World.self)
+    }
+    
+    mutating func look(dYaw: Degree, dPitch: Degree) {
+        yaw   = (yaw + dYaw).repeating(360)
+        pitch = (pitch + dPitch).clamp(-89, 89)
     }
 }

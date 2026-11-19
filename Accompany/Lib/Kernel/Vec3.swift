@@ -16,7 +16,7 @@ extension Vec3 {
     func dot   (_ other: Vec3) -> Double { simd_dot(self, other) }
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
     var  length                 : Double { simd_length(self) }
-    func xyzw  (_ w: Double = 1) -> Vec4 { Vec4(self.x, self.y, self.z, w) }
+    func xyzw  (_ w: Double)   -> Vec4   { Vec4(self.x, self.y, self.z, w) }
     
     func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: self)
@@ -35,6 +35,9 @@ struct CVec3<S> {
     static func + (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
         (a.raw + b.raw).toCVec3()
     }
+    static func += (a: inout CVec3<S>, b: CVec3<S>) -> Void {
+        a = (a.raw + b.raw).toCVec3()
+    }
     static func - (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
         (a.raw - b.raw).toCVec3()
     }
@@ -45,8 +48,8 @@ struct CVec3<S> {
 
 extension CVec3 where S == Space.NED {
     // ① yaw 為正往右轉、pitch 為正抬頭
-    static func forward(yaw: Double, pitch: Double) -> CVec3<Space.NED> {
-        [cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), -sin(pitch)].toCVec3(Space.NED.self)
+    static func forward(yaw: Degree, pitch: Degree) -> CVec3<Space.NED> {
+        [pitch.fCos() * yaw.fCos(), pitch.fCos() * yaw.fSin(), -pitch.fSin()].toCVec3(Space.NED.self)
     }
 
     // ② 只做軸的對應：x = E, y = −D, z = −N
