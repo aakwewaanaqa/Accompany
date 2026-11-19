@@ -1,0 +1,9 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+build/
+*.xcuserstate
+
+# 對話紀錄與暫存
+2026-*.txt
+.proj
