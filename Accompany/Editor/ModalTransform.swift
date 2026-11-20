@@ -16,8 +16,6 @@ struct ModalTransform: ViewModifier {
     var camera: Camera
     var world: CVec4x4<Space.Model, Space.World>?   // 選到的 Node 的 world；沒選就是 nil
     var transform: Binding<Transform>?
-    var onBegin: () -> Void = {}                     // 進入模式：外面趁這時存快照
-    var onEnd  : (_ confirmed: Bool) -> Void = { _ in }
 
     enum Mode { case grab, rotate }
     enum Constraint: Equatable { case free, axis(Int), plane(Int) }   // plane(i)：排除第 i 軸
@@ -68,14 +66,12 @@ struct ModalTransform: ViewModifier {
                         toParent: parentWorld.inverse, mouseStart: mouse)
         if let o = screen(origin) { s.lastAngle = atan2(mouse.y - o.y, mouse.x - o.x) }
         session = s
-        onBegin()
     }
 
     private func end(confirmed: Bool) {
         guard let session else { return }
         if !confirmed { transform?.wrappedValue = session.start }
         self.session = nil
-        onEnd(confirmed)
     }
 
     // 再按同一個鍵就解除（Blender 是 Global → Local → 解除，我們沒有 Local）。

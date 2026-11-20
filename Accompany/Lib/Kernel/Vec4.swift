@@ -11,6 +11,7 @@ extension Vec4 {
     func dot   (_ other: Vec4) -> Double { return simd_dot(self, other) }
     var  length                 : Double { return simd_length(self) }
     var  xyz                    : Vec3   { Vec3(x, y, z) }
+    var  array                  : [Double] { [x, y, z, w] }
     
     func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: Vec3(self.x, self.y, self.z))
@@ -39,6 +40,10 @@ struct CVec4<S> {
 }
 
 extension Array<Double> {
+    func toVec4() -> Vec4 {
+        precondition(count >= 4, "toCVec3 needs at least 4 elements, got \(count).")
+        return Vec4(self[0], self[1], self[2], self[3])
+    }
     func toCVec4<S>(_ space: S.Type = S.self) -> CVec4<S> {
         precondition(count >= 4, "toCVec3 needs at least 4 elements, got \(count).")
         return Vec4(self[0], self[1], self[2], self[3]).toCVec4()

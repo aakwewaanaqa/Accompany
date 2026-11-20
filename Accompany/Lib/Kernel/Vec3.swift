@@ -17,6 +17,7 @@ extension Vec3 {
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
     var  length                 : Double { simd_length(self) }
     func xyzw  (_ w: Double)   -> Vec4   { Vec4(self.x, self.y, self.z, w) }
+    var  array                  : [Double] { [x, y, z] }
     
     func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: self)
@@ -60,6 +61,10 @@ extension CVec3 where S == Space.NED {
 }
 
 extension Array<Double> {
+    func toVec3() -> Vec3 {
+        precondition(count >= 3, "toVec3 needs at least 3 elements, got \(count).")
+        return Vec3(self[0], self[1], self[2])
+    }
     func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         precondition(count >= 3, "toCVec3 needs at least 3 elements, got \(count).")
         return Vec3(self[0], self[1], self[2]).toCVec3()
