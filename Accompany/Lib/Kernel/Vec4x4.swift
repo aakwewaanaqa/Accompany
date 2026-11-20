@@ -8,13 +8,13 @@
 import simd
 
 extension Array<Array<Double>> {
-    func toCVec4x4<S>(_ space: S.Type = S.self) -> CVec4x4<S> {
+    func toCVec4x4<From, To>(_ from: From.Type = From.self, _ to: To.Type = To.self) -> CVec4x4<From, To> {
         Vec4x4(rows: [
             Vec4(self[0]),
             Vec4(self[1]),
             Vec4(self[2]),
             Vec4(self[3]),
-        ]).toCVec4x4(space)
+        ]).toCVec4x4(from, to)
     }
 }
 
@@ -46,15 +46,25 @@ extension Vec4x4 {
         (self * p.xyzw(0.0)).xyz
     }
 
-    func toCVec4x4<S>(_ space: S.Type = S.self) -> CVec4x4<S> {
-        CVec4x4<S>(raw: self)
+    func toCVec4x4<From, To>(_ from: From.Type = From.self, _ to: To.Type = To.self) -> CVec4x4<From, To> {
+        CVec4x4<From, To>(raw: self)
     }
 }
 
-struct CVec4x4<S> {
+// 把 From 空間的點換到 To 空間。
+// 乘法從右往左做：右邊的 To 要接上左邊的 From，<From, To> * <A, From> = <A, To>。
+struct CVec4x4<From, To> {
     var raw : Vec4x4 = Vec4x4()
-    
-    static func * (a: CVec4x4<S>, b: CVec4x4<S>) -> CVec4x4<S> {
-        CVec4x4(raw: a.raw * b.raw)
+
+    // A 是右邊那塊的起點，self 不知道，要讓編譯器從參數推。
+    static func * <A>(a: CVec4x4<From, To>, b: CVec4x4<A, From>) -> CVec4x4<A, To> {
+        CVec4x4<A, To>(raw: a.raw * b.raw)
+    }
+
+    func transformPoint(_ p: CVec3<From>) -> CVec3<To> {
+        raw.transformPoint(p.raw).toCVec3(To.self)
+    }
+    func transformDirection(_ p: CVec3<From>) -> CVec3<To> {
+        raw.transformDirection(p.raw).toCVec3(To.self)
     }
 }

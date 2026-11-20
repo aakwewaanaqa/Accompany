@@ -6,7 +6,8 @@
 import SwiftUI
 
 // y = 0 平面上的格線，x 軸那條畫紅色、z 軸那條畫藍色，跟 Unity 的 gizmo 一樣。
-struct GroundGrid: SceneObject {
+// 不是 Node，像 Unity Scene view 的格線一樣只是編輯器的輔助，直接給 World 坐標。
+struct GroundGrid {
     var count   = 10      // 往正負各畫幾格
     var spacing = 10.0    // 每格多寬（World 單位）
 

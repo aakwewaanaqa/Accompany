@@ -6,20 +6,21 @@
 import SwiftUI
 import simd
 
-// 按住 Space 進入飛行：WASD 前後左右、Q/E 下上、Shift 加速。
+// 按住 Space 進入飛行：WASD 前後左右、Q/E 下上、Shift 加速。按鍵看實體位置，不用切英文輸入法。
 struct FlyControls: ViewModifier {
     @Binding var camera: Camera
     var speed: Double = 100     // 每秒幾單位
     var boost: Double = 4       // 按 Shift 的倍率
     var lookSpeed: Double = 0.2 // 手指每移動 1 point 轉幾度
     var lookInvert: Double = 1  // 1 = 轉頭（FPS）、-1 = 拖世界
-    var lookSmooth: Double = 25 // 越大越跟手、越小越滑順
+    var lookSmooth: Double = 60 // 越大越跟手、越小越滑順
 
     @State private var held: Set<String> = []
     @State private var pendingLook = SIMD2<Double>.zero   // 還沒轉完的 (yaw, pitch) 度數
     @FocusState private var focused: Bool
 
-    private static let keys: Set<String> = [" ", "w", "a", "s", "d", "q", "e"]
+    // 實體按鍵位置（keyCode），跟輸入法、鍵盤配置無關：注音模式下按 W 還是 W，不會變成「ㄊ」。
+    private static let keys: [UInt16: String] = [49: " ", 13: "w", 0: "a", 1: "s", 2: "d", 12: "q", 14: "e"]
 
     func body(content: Content) -> some View {
         content
@@ -27,26 +28,14 @@ struct FlyControls: ViewModifier {
             .focusEffectDisabled()
             .focused($focused)
             .onAppear { focused = true }
-            .onTapGesture { focused = true }
+            // 用 simultaneous，不然會搶走 Viewport 的點擊選取。
+            .simultaneousGesture(TapGesture().onEnded { focused = true })
             // 失去焦點時收不到放開的事件，清掉免得一直飛。
             .onChange(of: focused) { if !focused { held.removeAll() } }
-            // .repeat 也要接下來回 .handled，不然按住時系統每次重複都會「嗶」一下。
-            .onKeyPress(phases: .all) { press in
-                let key = press.characters.lowercased()   // Shift+W 會變成 "W"
-                guard Self.keys.contains(key) else { return .ignored }
-                switch press.phase {
-                case .down: held.insert(key)
-                case .up:
-                    held.remove(key)
-                    if key == " " { pendingLook = .zero }
-                default:    break
-                }
-                return .handled
-            }
             .background { frameLoop }
             #if os(macOS)
-            .onAppear  { installScrollMonitor() }
-            .onDisappear { removeScrollMonitor() }
+            .onAppear  { installScrollMonitor(); installKeyMonitor() }
+            .onDisappear { removeScrollMonitor(); removeKeyMonitor() }
             #endif
     }
 
@@ -73,6 +62,28 @@ struct FlyControls: ViewModifier {
     private func removeScrollMonitor() {
         if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
         scrollMonitor = nil
+    }
+
+    @State private var keyMonitor: Any?
+
+    // onKeyPress 拿到的是輸入法處理過的字元，所以改在更前面攔原始的鍵盤事件。
+    // 只在 Viewport 有焦點時接手，Inspector 的輸入框照常打字。
+    private func installKeyMonitor() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { event in
+            guard focused, let key = Self.keys[event.keyCode] else { return event }
+            if event.type == .keyDown {
+                held.insert(key)
+            } else {
+                held.remove(key)
+                if key == " " { pendingLook = .zero }
+            }
+            return nil   // 吃掉，包含按住時的重複：不然會「嗶」，也不會進輸入法
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
     }
     #endif
 
