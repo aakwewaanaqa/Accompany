@@ -12,7 +12,8 @@ import simd
 struct Viewport : View {
     var camera: Camera
     var nodes: [Node] = []
-    @Binding var selection: Node.ID?
+    @Binding var selection: Set<Node.ID>
+    var picksObjects = true   // PathPersona 時 Viewport 只選點，不碰物件
     var grid = GroundGrid()
     var background = Color(hex: 0x9ED06D)   // 地面顏色
     var skyTop     = Color(hex: 0x5B9BD5)
@@ -28,16 +29,41 @@ struct Viewport : View {
             }
             // 每個物體看得到的面合成一個 path：一次填色、一次描邊，輸出 SVG 也是一個 <path>。
             for shape in shapes() {
-                let picked = shape.id == selection
+                let picked = shape.id.map(selection.contains) ?? false
                 ctx.fill(shape.path, with: .color(shape.color))
                 ctx.stroke(shape.path, with: .color(picked ? .accentColor : shape.stroke),
                            style: StrokeStyle(lineWidth: picked ? shape.strokeWidth + 1.5 : shape.strokeWidth, lineJoin: .round))
             }
+            // Path 沒有面，只有線和填色：畫在所有物體上面（先不跟面排深度）。
+            // Material 的每一層由下往上畫；stroke 或 fill 是 nil 就不畫那一層，跟 SVG 的 none 一樣。
+            // 選到時最上面再補一條 accent 色的線，不然看不出選了誰。
+            for stroke in strokes() {
+                for style in stroke.material.styles {
+                    if let fill = style.fill { ctx.fill(stroke.fill, with: .color(fill.color)) }
+                    if let line = style.stroke {
+                        ctx.stroke(stroke.path, with: .color(line.color),
+                                   style: StrokeStyle(lineWidth: style.strokeWidth, lineCap: .round, lineJoin: .round))
+                    }
+                }
+                if selection.contains(stroke.id) {
+                    ctx.stroke(stroke.path, with: .color(.accentColor),
+                               style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                }
+            }
         }
         // 點擊選取：從最近的物體往遠找，點在誰的剪影裡就是誰；點到空白就取消（回到 Scene）。
+        // ⇧ 點擊：加選 / 取消那一個，跟 Illustrator 一樣。
         .gesture(SpatialTapGesture().onEnded { tap in
+            guard picksObjects else { return }
             let p = CGPoint(x: tap.location.x - size.width / 2, y: tap.location.y - size.height / 2)
-            selection = shapes().reversed().first { $0.path.contains(p) }?.id
+            // 線畫在最上面，所以先找線：線本身太細，加粗成 8pt 的帶子再判斷點在不在裡面。
+            let hit = strokes().first { $0.fill.contains(p) || $0.path.strokedPath(StrokeStyle(lineWidth: 8)).contains(p) }?.id
+                ?? shapes().reversed().first { $0.path.contains(p) }?.id
+            if NSEvent.modifierFlags.contains(.shift) {
+                if let hit { selection.formSymmetricDifference([hit]) }
+            } else {
+                selection = hit.map { [$0] } ?? []
+            }
         })
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
     }
@@ -52,6 +78,60 @@ struct Viewport : View {
                     .map { var s = $0; s.id = item.node.id; return s }
             }
             .sorted { $0.depth > $1.depth }
+    }
+
+    private struct Stroke { var id: Node.ID; var path: Path; var fill: Path; var material: any Material }
+
+    // 每個 Pathlike：Model → World → View，投影成兩個 SwiftUI Path。
+    //   path  描邊用：一段一段裁 near，跨過 near 的線斷開就好
+    //   fill  填色用：每條折線當成多邊形整個裁 near（跟面一樣），沒閉合的也照 SVG 自動補一條邊
+    private func strokes() -> [Stroke] {
+        nodes.flatMap { $0.flatten() }.compactMap { item -> Stroke? in
+            guard let shape = item.node.shape as? any Pathlike else { return nil }
+            // 樣式先只有 Path3Obj 有；之後別的 Pathlike 也要的話，再把 material 提到 protocol。
+            let material = (item.node.shape as? Path3Obj)?.material ?? StyleMaterial()
+            let toView = { (p: Vec3) in camera.toView(item.world.transformPoint(p.c3(Space.Model.self))) }
+            let isFlat = { (p0: Vec3, c1: Vec3, c2: Vec3, p3: Vec3) in
+                flat(p0, c1, c2, p3, toView, material.tolerance)
+            }
+            var path = Path(), fill = Path()
+            for line in shape.paths.flatMap({ $0.polylines(isFlat: isFlat) }) {
+                let view = line.map(toView)
+                let poly = clipNear(view).compactMap(camera.project)
+                if poly.count >= 3 {
+                    fill.addLines(poly)
+                    fill.closeSubpath()
+                }
+                for (a, b) in zip(view, view.dropFirst()) {
+                    guard let (va, vb) = clipNear(a, b),
+                          let pa = camera.project(va), let pb = camera.project(vb) else { continue }
+                    if path.currentPoint != pa { path.move(to: pa) }
+                    path.addLine(to: pb)
+                }
+            }
+            return Stroke(id: item.node.id, path: path, fill: fill, material: material)
+        }
+    }
+
+    // 夠平了沒：曲線上 t = ¼ ½ ¾ 三個點投影到螢幕上，離弦（p0 → p3）都不超過 tolerance 才算。
+    // 只看控制點不夠：p0 = p3 的花瓣，弦長是 0，但曲線明明很胖。有點跑到相機後面就繼續切。
+    private func flat(_ p0: Vec3, _ c1: Vec3, _ c2: Vec3, _ p3: Vec3,
+                      _ toView: (Vec3) -> CVec3<Space.View>, _ tolerance: Double) -> Bool {
+        guard let a = camera.project(toView(p0)), let b = camera.project(toView(p3)) else { return false }
+        for t in [0.25, 0.5, 0.75] {
+            let u = 1 - t
+            let q = p0 * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + p3 * (t * t * t)
+            guard let s = camera.project(toView(q)), distance(s, a, b) <= tolerance else { return false }
+        }
+        return true
+    }
+
+    // 點到線段的距離（螢幕上）。
+    private func distance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> Double {
+        let ab = CGPoint(x: b.x - a.x, y: b.y - a.y), ap = CGPoint(x: p.x - a.x, y: p.y - a.y)
+        let len2 = ab.x * ab.x + ab.y * ab.y
+        let t = len2 > 0 ? max(0, min(1, (ap.x * ab.x + ap.y * ab.y) / len2)) : 0
+        return hypot(ap.x - ab.x * t, ap.y - ab.y * t)
     }
 
     // 地平線 = 無限遠的水平方向投影到螢幕的位置。沒有 roll，所以是一條水平線，
@@ -123,7 +203,7 @@ struct Viewport : View {
             var loop: [CVec3<Space.World>] = []
             var p = start
             while let q = next.removeValue(forKey: p) {
-                loop.append(p.toCVec3())
+                loop.append(p.c3())
                 p = q
             }
             let view = clipNear(loop.map(camera.toView))

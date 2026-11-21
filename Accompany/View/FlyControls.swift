@@ -115,7 +115,7 @@ struct FlyControls: ViewModifier {
         let dir = Vec3(axis("d", "a"), axis("e", "q"), axis("s", "w"))
         guard dir != .zero else { return }
         let v = simd_normalize(dir) * speed * (shiftDown ? boost : 1)   // 斜走不會比較快
-        camera.fly(v.toCVec3(Space.View.self), dt)
+        camera.fly(v.c3(Space.View.self), dt)
     }
 
     private var shiftDown: Bool {

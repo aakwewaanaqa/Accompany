@@ -19,10 +19,10 @@ extension Vec3 {
     func xyzw  (_ w: Double)   -> Vec4   { Vec4(self.x, self.y, self.z, w) }
     var  array                  : [Double] { [x, y, z] }
     
-    func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
+    func c3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: self)
     }
-    func toCVec4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
+    func c4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
         CVec4<S>(raw: Vec4(self.x, self.y, self.z, w))
     }
 }
@@ -34,16 +34,16 @@ struct CVec3<S> {
     var z   : Double { self.raw.z }
     
     static func + (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
-        (a.raw + b.raw).toCVec3()
+        (a.raw + b.raw).c3()
     }
     static func += (a: inout CVec3<S>, b: CVec3<S>) -> Void {
-        a = (a.raw + b.raw).toCVec3()
+        a = (a.raw + b.raw).c3()
     }
     static func - (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
-        (a.raw - b.raw).toCVec3()
+        (a.raw - b.raw).c3()
     }
     static func * (a: CVec3<S>, b: Double) -> CVec3<S> {
-        (a.raw * b).toCVec3()
+        (a.raw * b).c3()
     }
 }
 
@@ -67,6 +67,6 @@ extension Array<Double> {
     }
     func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         precondition(count >= 3, "toCVec3 needs at least 3 elements, got \(count).")
-        return Vec3(self[0], self[1], self[2]).toCVec3()
+        return Vec3(self[0], self[1], self[2]).c3()
     }
 }

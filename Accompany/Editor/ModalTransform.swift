@@ -34,6 +34,7 @@ struct ModalTransform: ViewModifier {
     @State private var session: Session?
     @State private var mouse: CGPoint?   // Canvas 中心為原點，跟 camera.project 同一套
     @State private var size = CGSize.zero
+    @State private var live = false      // 有沒有東西可動；monitor 看不到最新的 transform，只看得到 @State
 
     private static let colors: [Color] = [.red, .green, .blue]
     private static let axisNames = ["X", "Y", "Z"]
@@ -50,6 +51,7 @@ struct ModalTransform: ViewModifier {
             .overlay { guides.allowsHitTesting(false) }
             .overlay(alignment: .bottomLeading) { status }
             .onChange(of: command) { if let command { run(command.key) } }
+            .onChange(of: transform != nil, initial: true) { live = $1 }
             #if os(macOS)
             .onAppear  { installMonitor() }
             .onDisappear { removeMonitor() }
@@ -178,7 +180,7 @@ struct ModalTransform: ViewModifier {
     }
 
     private func screen(_ p: Vec3) -> CGPoint? {
-        let v = camera.toView(p.toCVec3(Space.World.self))
+        let v = camera.toView(p.c3(Space.World.self))
         return -v.z > camera.near ? camera.project(v) : nil
     }
 
@@ -197,7 +199,7 @@ struct ModalTransform: ViewModifier {
             }
             for i in axes {
                 // 在螢幕上沿著軸的方向往兩邊拉到畫面外。
-                let depth = -camera.toView(s.origin.toCVec3()).z
+                let depth = -camera.toView(s.origin.c3()).z
                 guard let t = screen(s.origin + axisWorld(i, s) * depth * 0.1) else { continue }
                 let d = CGPoint(x: t.x - o.x, y: t.y - o.y)
                 let n = hypot(d.x, d.y)
@@ -298,11 +300,11 @@ struct ModalTransform: ViewModifier {
         let shift = flags.contains(.shift)
 
         switch event.keyCode {
-        case Self.G: return .grab
-        case Self.R: return .rotate
-        case Self.X: return .constrain(shift ? .plane(0) : .axis(0))
-        case Self.Y: return .constrain(shift ? .plane(1) : .axis(1))
-        case Self.Z: return .constrain(shift ? .plane(2) : .axis(2))
+        case Self.G where live: return .grab
+        case Self.R where live: return .rotate
+        case Self.X where active: return .constrain(shift ? .plane(0) : .axis(0))
+        case Self.Y where active: return .constrain(shift ? .plane(1) : .axis(1))
+        case Self.Z where active: return .constrain(shift ? .plane(2) : .axis(2))
         case Self.esc where active: return .cancel
         case Self.enter where active, Self.keypadEnter where active: return .confirm
         default: return nil

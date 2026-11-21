@@ -62,9 +62,13 @@ struct CVec4x4<From, To> {
     }
 
     func transformPoint(_ p: CVec3<From>) -> CVec3<To> {
-        raw.transformPoint(p.raw).toCVec3(To.self)
+        raw.transformPoint(p.raw).c3(To.self)
     }
     func transformDirection(_ p: CVec3<From>) -> CVec3<To> {
-        raw.transformDirection(p.raw).toCVec3(To.self)
+        raw.transformDirection(p.raw).c3(To.self)
+    }
+    // 反矩陣：方向也跟著反過來，<Model, World> 的反是 <World, Model>。
+    var inverse: CVec4x4<To, From> {
+        CVec4x4<To, From>(raw: raw.inverse)
     }
 }

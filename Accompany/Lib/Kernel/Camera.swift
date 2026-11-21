@@ -31,11 +31,11 @@ struct Camera {
     static let worldUp = Vec3(0, 1, 0)
 
     var right : CVec3<Space.World> {
-        simd_normalize(forward.raw.cross(Camera.worldUp)).toCVec3()
+        simd_normalize(forward.raw.cross(Camera.worldUp)).c3()
     }
 
     var up : CVec3<Space.World> {
-        right.raw.cross(forward.raw).toCVec3()
+        right.raw.cross(forward.raw).c3()
     }
 
     private var worldToViewRotationMtx : Vec4x4 {
@@ -52,7 +52,7 @@ struct Camera {
     }
 
     func toView(_ p: CVec3<Space.World>) -> CVec3<Space.View> {
-        view.transformPoint(p.raw).toCVec3(Space.View.self)
+        view.transformPoint(p.raw).c3(Space.View.self)
     }
 
     // View → 螢幕：透視除法，再把 y 翻成往下。點在相機後面時回傳 nil。
@@ -62,11 +62,17 @@ struct Camera {
         guard depth > 0 else { return nil }
         return CGPoint(x: focal * v.x / depth, y: -focal * v.y / depth)
     }
+
+    // project 反過來：螢幕上的點 → 從相機射出去的 World 射線，View space 的 (x, −y, −focal)。
+    func ray(_ p: CGPoint) -> Ray {
+        Ray(origin: pos.raw,
+            direction: forward.raw + right.raw * (p.x / focal) - up.raw * (p.y / focal))
+    }
 }
 
 extension Camera {
     mutating func fly(_ dir: CVec3<Space.View>,_ dt: Double) {
-        pos += (viewToWorldRotationMtx.transformDirection(dir.raw) * dt).toCVec3(Space.World.self)
+        pos += (viewToWorldRotationMtx.transformDirection(dir.raw) * dt).c3(Space.World.self)
     }
     
     mutating func look(dYaw: Degree, dPitch: Degree) {

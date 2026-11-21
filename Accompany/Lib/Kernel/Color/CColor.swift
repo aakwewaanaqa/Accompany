@@ -5,6 +5,8 @@
 //  Created by 鄭小馬 on 2026/11/20.
 //
 
+import SwiftUI
+
 extension [Double] {
     func toCColor() -> CColor {
         precondition(count >= 3, "toCColor needs at least 3 elements, got \(count).")
@@ -19,6 +21,7 @@ extension [Double] {
 
 struct HueCrown {
     static let white = [1, 1, 1, 1].toCColor()
+    static let black = [0, 0, 0, 1].toCColor()
     
     static let list = [
         [1, 0, 0].toCColor(),
@@ -89,8 +92,9 @@ struct CColor : Equatable {
         }
     }
 
-    var xyz   : Vec3 { Vec3(r, g, b) }
-    var xyzw  : Vec4 { raw }
+    var color : Color    { Color(cgColor: CGColor(red: r, green: g, blue: b, alpha: a)) }
+    var xyz   : Vec3     { Vec3(r, g, b) }
+    var xyzw  : Vec4     { raw }
     var array : [Double] { raw.array }
 }
 

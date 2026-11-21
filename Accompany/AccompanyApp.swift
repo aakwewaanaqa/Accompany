@@ -4,7 +4,7 @@ import SwiftUI
 struct AccompanyApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SceneEditor()
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
