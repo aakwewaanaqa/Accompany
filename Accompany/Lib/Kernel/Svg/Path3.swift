@@ -8,12 +8,13 @@
 import Foundation
 
 struct Path3 {
-    var cmds : [PathCommand3] = [
-        PathCommand3.move(to: Vec3(-10,  0, 0)),
-        PathCommand3.line(to: Vec3(+10,  0, 0)),
-        PathCommand3.line(to: Vec3(  0, 10, 0)),
-        PathCommand3.close
+    var contours: [Contour] = [
+        Contour(anchors: [Anchor(pos: Vec3(-10, 0, 0)), Anchor(pos: Vec3(10, 0, 0)), Anchor(pos: Vec3(0, 10, 0))],
+                closed: true)
     ]
+
+    // 畫的時候用的 SVG 式指令，每條 contour 從 move 開始。
+    var cmds: [PathCommand3] { contours.flatMap(\.cmds) }
 }
 
 extension Path3 {
@@ -59,23 +60,19 @@ extension Path3 {
 }
 
 extension Path3 {
-    // 扭轉的花：每片花瓣是一筆 cubic，從中心出去再回來。
-    // 兩個控制點分在花瓣兩側，一個往 +Z 抬、一個往 −Z 壓，花瓣就像螺旋槳葉片一樣扭過去。
+    // 扭轉的花：每片花瓣是一條只有一個錨點的封閉線，從中心出去再回來。
+    // 兩根把手分在花瓣兩側，一根往 +Z 抬、一根往 −Z 壓，花瓣就像螺旋槳葉片一樣扭過去。
     static func twistedFlower(petals: Int = 5, radius: Double = 30, twist: Double = 20) -> Path3 {
-        let o = Vec3.zero
-        var cmds: [PathCommand3] = []
-        for k in 0..<petals {
+        let z = Vec3(0, 0, 1)
+        let contours = (0..<petals).map { k in
             let a = Double(k) / Double(petals) * 2 * .pi
             let r = Vec3(cos(a), sin(a), 0)       // 往外
             let t = Vec3(-sin(a), cos(a), 0)      // 花瓣寬的方向
-            let z = Vec3(0, 0, 1)
-            cmds += [
-                .move(to: o),
-                .cubic(c1: r * radius * 1.3 - t * radius * 0.6 + z * twist,
-                       c2: r * radius * 1.3 + t * radius * 0.6 - z * twist,
-                       end: o),
-            ]
+            let petal = Anchor(pos: .zero,
+                               in : r * radius * 1.3 + t * radius * 0.6 - z * twist,
+                               out: r * radius * 1.3 - t * radius * 0.6 + z * twist)
+            return Contour(anchors: [petal], closed: true)
         }
-        return Path3(cmds: cmds)
+        return Path3(contours: contours)
     }
 }
