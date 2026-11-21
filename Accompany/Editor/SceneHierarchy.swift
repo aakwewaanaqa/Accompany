@@ -8,10 +8,10 @@ import SwiftUI
 // Unity 的 Hierarchy 視窗：樹狀列出 Node，點選同步到 selection。⌘ / ⇧ 點擊多選是 List 內建的。
 struct SceneHierarchy: View {
     @Binding var nodes: [Node]
-    @Binding var selection: Set<Node.ID>
+    @Bindable private var editor = Editor.shared
 
     var body: some View {
-        List(nodes, children: \.childNodes, selection: $selection) { node in
+        List(nodes, children: \.childNodes, selection: $editor.selection) { node in
             Label(node.name, systemImage: icon(node))
         }
         // Unity Hierarchy 左上角的「+」：先一律加在最上層，之後再做「加在選到的物件底下」。
@@ -37,7 +37,7 @@ struct SceneHierarchy: View {
     // 新增完直接選起來，跟 Unity 一樣可以馬上在 Inspector 改。
     private func add(_ node: Node) {
         nodes.append(node)
-        selection = [node.id]
+        editor.selection = [node.id]
     }
 
     private func icon(_ node: Node) -> String {

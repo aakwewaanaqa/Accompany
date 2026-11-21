@@ -12,12 +12,13 @@ import simd
 struct Viewport : View {
     var camera: Camera
     var nodes: [Node] = []
-    @Binding var selection: Set<Node.ID>
-    var picksObjects = true   // PathPersona 時 Viewport 只選點，不碰物件
     var grid = GroundGrid()
     var background = Color(hex: 0x9ED06D)   // 地面顏色
     var skyTop     = Color(hex: 0x5B9BD5)
     var skyHorizon = Color(hex: 0xDCEBF5)
+
+    private var editor: Editor { .shared }
+    private var selection: Set<Node.ID> { editor.selection }
 
     var body: some View {
         Canvas { ctx, size in
@@ -54,15 +55,15 @@ struct Viewport : View {
         // 點擊選取：從最近的物體往遠找，點在誰的剪影裡就是誰；點到空白就取消（回到 Scene）。
         // ⇧ 點擊：加選 / 取消那一個，跟 Illustrator 一樣。
         .gesture(SpatialTapGesture().onEnded { tap in
-            guard picksObjects else { return }
+            guard editor.persona == .object else { return }   // PathPersona 時 Viewport 只選點，不碰物件
             let p = CGPoint(x: tap.location.x - size.width / 2, y: tap.location.y - size.height / 2)
             // 線畫在最上面，所以先找線：線本身太細，加粗成 8pt 的帶子再判斷點在不在裡面。
             let hit = strokes().first { $0.fill.contains(p) || $0.path.strokedPath(StrokeStyle(lineWidth: 8)).contains(p) }?.id
                 ?? shapes().reversed().first { $0.path.contains(p) }?.id
-            if NSEvent.modifierFlags.contains(.shift) {
-                if let hit { selection.formSymmetricDifference([hit]) }
+            if Input.shared.shift {
+                if let hit { editor.selection.formSymmetricDifference([hit]) }
             } else {
-                selection = hit.map { [$0] } ?? []
+                editor.selection = hit.map { [$0] } ?? []
             }
         })
         .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }

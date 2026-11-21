@@ -18,11 +18,10 @@ struct ModalTransform: ViewModifier {
     var transform: Binding<Transform>?
 
     enum Mode { case grab, rotate }
-    enum Constraint: Equatable { case free, axis(Int), plane(Int) }   // plane(i)：排除第 i 軸
 
     private struct Session {
         var mode       : Mode
-        var constraint = Constraint.free
+        var constraint = AxisConstraint.free
         var start      : Transform
         var origin     : Vec3       // 開始時 Node 原點的 World 位置
         var toParent   : Vec4x4     // World → parent，把 World 的位移、軸換回 Transform 用的空間
@@ -34,7 +33,6 @@ struct ModalTransform: ViewModifier {
     @State private var session: Session?
     @State private var mouse: CGPoint?   // Canvas 中心為原點，跟 camera.project 同一套
     @State private var size = CGSize.zero
-    @State private var live = false      // 有沒有東西可動；monitor 看不到最新的 transform，只看得到 @State
 
     private static let colors: [Color] = [.red, .green, .blue]
     private static let axisNames = ["X", "Y", "Z"]
@@ -50,12 +48,7 @@ struct ModalTransform: ViewModifier {
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
             .overlay { guides.allowsHitTesting(false) }
             .overlay(alignment: .bottomLeading) { status }
-            .onChange(of: command) { if let command { run(command.key) } }
-            .onChange(of: transform != nil, initial: true) { live = $1 }
-            #if os(macOS)
-            .onAppear  { installMonitor() }
-            .onDisappear { removeMonitor() }
-            #endif
+            .onChange(of: Input.shared.press) { if let p = $1 { run(p.kind) } }
     }
 
     // MARK: 開始、結束
@@ -68,16 +61,18 @@ struct ModalTransform: ViewModifier {
                         toParent: parentWorld.inverse, mouseStart: mouse)
         if let o = screen(origin) { s.lastAngle = atan2(mouse.y - o.y, mouse.x - o.x) }
         session = s
+        Editor.shared.modal = true
     }
 
     private func end(confirmed: Bool) {
         guard let session else { return }
         if !confirmed { transform?.wrappedValue = session.start }
         self.session = nil
+        Editor.shared.modal = false
     }
 
     // 再按同一個鍵就解除（Blender 是 Global → Local → 解除，我們沒有 Local）。
-    private func constrain(_ c: Constraint) {
+    private func constrain(_ c: AxisConstraint) {
         guard var s = session else { return }
         if s.mode == .rotate, case .plane = c { return }
         s.constraint = s.constraint == c ? .free : c
@@ -173,7 +168,7 @@ struct ModalTransform: ViewModifier {
         return simd_normalize(s.toParent.inverse.transformDirection(e))
     }
 
-    private func rotationAxis(_ c: Constraint) -> Vec3 {
+    private func rotationAxis(_ c: AxisConstraint) -> Vec3 {
         guard let s = session else { return .zero }
         if case .axis(let i) = c { return axisWorld(i, s) }
         return -camera.forward.raw
@@ -247,73 +242,18 @@ struct ModalTransform: ViewModifier {
 
     // MARK: 鍵盤、滑鼠
 
-    // monitor 在 onAppear 裝上，closure 抓到的是「那一刻」的 self：world、transform 永遠是當時的值（沒選東西 = nil）。
-    // 只有 @State 是活的，所以 monitor 只把指令丟進 @State，真正的處理交給 onChange，那時的 self 才是最新的。
-    // id 讓連按兩次同一個鍵（例如 X、X 解除）也算不同的值，onChange 才會觸發。
-    private enum Key: Equatable { case grab, rotate, constrain(Constraint), confirm, cancel }
-    private struct Command: Equatable { let id = UUID(); var key: Key }
-    @State private var command: Command?
-
-    private func run(_ key: Key) {
-        switch key {
-        case .grab:   begin(.grab)
-        case .rotate: begin(.rotate)
-        case .constrain(let c): constrain(c)
-        case .confirm: end(confirmed: true)
-        case .cancel:  end(confirmed: false)
+    // Input 收到的按下。G / R 要有東西可動（transform 不是 nil）才開始，其他只在進行中才有意義。
+    private func run(_ kind: Input.Kind) {
+        let active = session != nil
+        switch kind {
+        case .key(.g, _) where !active && transform != nil: begin(.grab)
+        case .key(.r, _) where !active && transform != nil: begin(.rotate)
+        case .key(.x, let shift) where active: constrain(shift ? .plane(0) : .axis(0))
+        case .key(.y, let shift) where active: constrain(shift ? .plane(1) : .axis(1))
+        case .key(.z, let shift) where active: constrain(shift ? .plane(2) : .axis(2))
+        case .key(.enter, _), .leftMouse: end(confirmed: true)    // end 自己會看有沒有在進行
+        case .key(.esc, _), .rightMouse:  end(confirmed: false)
+        default: break
         }
     }
-
-    #if os(macOS)
-    @State private var monitor: Any?
-
-    // 鍵：看實體位置（keyCode），注音模式下也能用。
-    private static let G: UInt16 = 5, R: UInt16 = 15, X: UInt16 = 7, Y: UInt16 = 16, Z: UInt16 = 6
-    private static let esc: UInt16 = 53, enter: UInt16 = 36, keypadEnter: UInt16 = 76
-
-    private func installMonitor() {
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { event in
-            let active = session != nil
-            switch event.type {
-            case .leftMouseDown where active:
-                command = Command(key: .confirm)
-                return nil   // 吃掉，不然 Viewport 會把它當成點選
-            case .rightMouseDown where active:
-                command = Command(key: .cancel)
-                return nil
-            case .keyDown:
-                guard let key = key(for: event, active: active) else { return event }
-                // 按住不放的重複不能拿來切換（按住 X 會一直開關），但要吃掉，不然系統會「嗶」。
-                if !event.isARepeat { command = Command(key: key) }
-                return nil
-            default:
-                return event
-            }
-        }
-    }
-
-    private func key(for event: NSEvent, active: Bool) -> Key? {
-        // 正在 Inspector 打字、或按著 ⌘ ⌥ ⌃（⌘Z 之類）就不管。
-        if NSApp.keyWindow?.firstResponder is NSText { return nil }
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if !flags.isDisjoint(with: [.command, .option, .control]) { return nil }
-        let shift = flags.contains(.shift)
-
-        switch event.keyCode {
-        case Self.G where live: return .grab
-        case Self.R where live: return .rotate
-        case Self.X where active: return .constrain(shift ? .plane(0) : .axis(0))
-        case Self.Y where active: return .constrain(shift ? .plane(1) : .axis(1))
-        case Self.Z where active: return .constrain(shift ? .plane(2) : .axis(2))
-        case Self.esc where active: return .cancel
-        case Self.enter where active, Self.keypadEnter where active: return .confirm
-        default: return nil
-        }
-    }
-
-    private func removeMonitor() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-    }
-    #endif
 }

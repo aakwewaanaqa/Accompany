@@ -13,9 +13,15 @@ protocol ShapeEditor: SceneObject {
     var icon: String { get }   // Hierarchy 上的圖示（SF Symbol）
     var title: String { get }  // Inspector 的區塊標題
     @ViewBuilder static func fields(_ shape: Binding<Self>) -> Fields
+
+    // Unity 的 OnSceneGUI：對每個要拖的點呼叫 ctx.point，拿回來的值不一樣就寫回去（見 HandleContext）。
+    // 沒有 handle 的形狀不用寫。
+    mutating func sceneGUI(_ ctx: HandleContext)
 }
 
 extension ShapeEditor {
+    mutating func sceneGUI(_ ctx: HandleContext) {}
+
     // node.shape 是 any SceneObject，這裡的 Self 已經是具體型別，才能做出 Binding<Self>。
     func section(in node: Binding<Node>) -> some View {
         let shape = Binding<Self>(

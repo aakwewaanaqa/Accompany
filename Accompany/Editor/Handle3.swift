@@ -12,5 +12,19 @@ protocol Handle3 {
 
     func draw    (_ ctx   : GraphicsContext, _ camera : Camera , _ value : Value, selected: Bool     ) -> Void
     func distance(_ mouse : CGPoint        , _ camera : Camera , _ value : Value                    ) -> Double
-    func drag    (_ start : Value          , from     : CGPoint, to      : CGPoint, _ camera: Camera) -> Value
+    // 滑鼠從 from 移到 to，start 會變成什麼。按住拖是 .free，G 再加上鎖軸；算不出來（軸正對相機）就 nil。
+    func drag    (_ start : Value          , from     : CGPoint, to      : CGPoint, _ camera: Camera,
+                  _ constraint: AxisConstraint) -> Value?
+}
+
+// G 的時候按 X Y Z（鎖那一軸）或 ⇧X ⇧Y ⇧Z（排除那一軸，plane(i)）。ModalTransform 和 handle 共用。
+enum AxisConstraint: Equatable { case free, axis(Int), plane(Int) }
+
+extension SIMD3 where Scalar == Double {
+    // 第 i 軸的單位向量：0 → X、1 → Y、2 → Z。
+    static func axis(_ i: Int) -> Self {
+        var e = Self.zero
+        e[i] = 1
+        return e
+    }
 }

@@ -10,26 +10,24 @@ struct SceneEditor: View {
                              material: StyleMaterial(style: Style(strokeWidth: 1.5, fill: [1, 0.55, 0.7, 1].toCColor())))),
     ])
     // 以下是 Editor 自己的狀態，不屬於場景。
+    // selection、persona 這些在 Editor.shared（全域），這裡只剩這個視窗的版面。
     @State private var showInspector = true
-    @State private var selection: Set<Node.ID> = []   // 兩個 persona 共用
-    @State private var persona = Persona.object
-    @State private var points: Set<PointRef> = []     // PathPersona 選到的點，可以跨物件
+    @Bindable private var editor = Editor.shared
 
     var body: some View {
         // 左 Hierarchy、中 Viewport、右 Inspector。
         NavigationSplitView {
-            SceneHierarchy(nodes: $scene.nodes, selection: $selection)
+            SceneHierarchy(nodes: $scene.nodes)
                 .navigationSplitViewColumnWidth(min: 160, ideal: 200)
         } detail: {
-            Viewport(camera: scene.camera, nodes: scene.nodes, selection: $selection,
-                     picksObjects: persona == .object, background: scene.background)
-                .modifier(HandleView(handle: PointHandle(), camera: scene.camera, enabled: persona == .path,
-                                     items: pathPoints, selected: $points, onMove: movePoints))
+            Viewport(camera: scene.camera, nodes: scene.nodes, background: scene.background)
+                .modifier(HandleView(handle: PointHandle(), camera: scene.camera,
+                                     items: pathPoints, onMove: movePoints))
                 .modifier(modalTransform)
                 .modifier(FlyControls(camera: $scene.camera))
                 // Viewport 有焦點時 Tab 切工具，搶在系統把焦點移走之前。Inspector 裡打字的 Tab 不受影響。
                 .onKeyPress(.tab) {
-                    persona = persona == .path ? .object : .path
+                    editor.persona = editor.persona == .path ? .object : .path
                     return .handled
                 }
                 .ignoresSafeArea()
@@ -46,12 +44,8 @@ struct SceneEditor: View {
             }
             .inspectorColumnWidth(min: 220, ideal: 260, max: 340)
         }
-        // 物件從 selection 拿掉，它的點也跟著從 PathPersona 的選取拿掉。
-        .onChange(of: selection) {
-            points = points.filter { selection.contains($0.node) }
-        }
         .toolbar {
-            Picker("工具", selection: $persona) {
+            Picker("工具", selection: $editor.persona) {
                 Label("物件", systemImage: "cursorarrow").tag(Persona.object)
                 Label("路徑", systemImage: "point.topleft.down.to.point.bottomright.curvepath").tag(Persona.path)
             }
@@ -71,48 +65,40 @@ struct SceneEditor: View {
 
     // 剛好選一個時才是它；沒選或多選都是 nil。
     private var single: Node.ID? {
-        selection.count == 1 ? selection.first : nil
+        editor.selection.count == 1 ? editor.selection.first : nil
     }
 
     // ObjectPersona、剛好選一個東西才能按 G / R（PathPersona 的 G 之後改成動點）。取消的話 ModalTransform 自己會還原。
     private var modalTransform: ModalTransform {
-        let id = persona == .path ? nil : single.flatMap { scene.nodes.find($0) != nil ? $0 : nil }
+        let id = editor.persona == .path ? nil : single.flatMap { scene.nodes.find($0) != nil ? $0 : nil }
         return ModalTransform(
             camera: scene.camera,
             world: id.flatMap { scene.nodes.world(of: $0) },
             transform: id.map { binding(for: $0).transform })
     }
 
-    // PathPersona：selection 裡每個 Pathlike 的每個點，Model → World 交給 HandleView。
+    // PathPersona 的收集那一趟：selection 裡每個形狀跑一次 sceneGUI，記下它要的點（World）。
     private var pathPoints: [(id: PointRef, value: Vec3)] {
-        guard persona == .path else { return [] }
-        return selection.flatMap { nodeID -> [(id: PointRef, value: Vec3)] in
-            guard let shape = scene.nodes.find(nodeID)?.shape as? any Pathlike,
-                  let world = scene.nodes.world(of: nodeID) else { return [] }
-            return shape.paths.enumerated().flatMap { p, path in
-                path.cmds.enumerated().flatMap { c, cmd in
-                    cmd.points.map { slot, pos in
-                        (id: PointRef(node: nodeID, id: HandleID(path: p, cmd: c, slot: slot)),
-                         value: world.transformPoint(pos.c3(Space.Model.self)).raw)
-                    }
-                }
-            }
+        guard editor.persona == .path else { return [] }
+        return editor.selection.flatMap { id -> [(id: PointRef, value: Vec3)] in
+            guard var shape = scene.nodes.find(id)?.shape as? any ShapeEditor,
+                  let world = scene.nodes.world(of: id) else { return [] }
+            let ctx = HandleContext(node: id, world: world)
+            shape.sceneGUI(ctx)
+            return ctx.items
         }
     }
 
+    // 套用那一趟：被拖到的每個物件再跑一次 sceneGUI，這次 ctx 帶著新位置，形狀自己寫回去。
     private func movePoints(_ moves: [PointRef: Vec3]) {
-        for (ref, pos) in moves { movePoint(ref, to: pos) }
-    }
-
-    // 拖完的 World 位置乘 inverse 回 Model，寫進那一筆指令的那一格。
-    private func movePoint(_ ref: PointRef, to pos: Vec3) {
-        guard let world = scene.nodes.world(of: ref.node) else { return }
-        let model = world.inverse.transformPoint(pos.c3(Space.World.self)).raw
-        scene.nodes.update(ref.node) { node in
-            guard var shape = node.shape as? any Pathlike else { return }
-            let h = ref.id
-            shape.paths[h.path].cmds[h.cmd] = shape.paths[h.path].cmds[h.cmd].moving(h.slot, to: model)
-            node.shape = shape as? any SceneObject
+        for id in Set(moves.keys.map(\.node)) {
+            guard let world = scene.nodes.world(of: id) else { continue }
+            let ctx = HandleContext(node: id, world: world, moves: moves)
+            scene.nodes.update(id) { node in
+                guard var shape = node.shape as? any ShapeEditor else { return }
+                shape.sceneGUI(ctx)
+                node.shape = shape
+            }
         }
     }
 
