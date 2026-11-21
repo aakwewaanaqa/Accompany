@@ -15,13 +15,21 @@ extension Path3Obj: ShapeEditor {
     }
 
     // 每條 path、每筆指令、每一格都是一個點。
+    // 控制點畫一條線連回它的錨點，跟 Illustrator 一樣：c1 連上一個點，c2 連這筆的終點。
     mutating func sceneGUI(_ ctx: HandleContext) {
         for p in paths.indices {
+            var last: Vec3?   // 上一筆指令的終點（目前的筆尖位置）
             for c in paths[p].cmds.indices {
-                for (slot, pos) in paths[p].cmds[c].points {
+                let cmd = paths[p].cmds[c]
+                if case .cubic(let c1, let c2, let end) = cmd {
+                    if let last { ctx.line(last, c1) }
+                    ctx.line(end, c2)
+                }
+                for (slot, pos) in cmd.points {
                     let new = ctx.point(HandleID(path: p, cmd: c, slot: slot), pos)
                     if new != pos { paths[p].cmds[c] = paths[p].cmds[c].moving(slot, to: new) }
                 }
+                if let end = cmd.points.last(where: { $0.slot == .end })?.pos { last = end }
             }
         }
     }

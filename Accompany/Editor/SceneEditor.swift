@@ -22,7 +22,8 @@ struct SceneEditor: View {
         } detail: {
             Viewport(camera: scene.camera, nodes: scene.nodes, background: scene.background)
                 .modifier(HandleView(handle: PointHandle(), camera: scene.camera,
-                                     items: pathPoints, onMove: movePoints))
+                                     items: handles.flatMap(\.items), lines: handles.flatMap(\.lines),
+                                     onMove: movePoints))
                 .modifier(modalTransform)
                 .modifier(FlyControls(camera: $scene.camera))
                 // Viewport 有焦點時 Tab 切工具，搶在系統把焦點移走之前。Inspector 裡打字的 Tab 不受影響。
@@ -77,15 +78,15 @@ struct SceneEditor: View {
             transform: id.map { binding(for: $0).transform })
     }
 
-    // PathPersona 的收集那一趟：selection 裡每個形狀跑一次 sceneGUI，記下它要的點（World）。
-    private var pathPoints: [(id: PointRef, value: Vec3)] {
+    // PathPersona 的收集那一趟：selection 裡每個形狀跑一次 sceneGUI，記下它要的點和線（World）。
+    private var handles: [HandleContext] {
         guard editor.persona == .path else { return [] }
-        return editor.selection.flatMap { id -> [(id: PointRef, value: Vec3)] in
+        return editor.selection.compactMap { id in
             guard var shape = scene.nodes.find(id)?.shape as? any ShapeEditor,
-                  let world = scene.nodes.world(of: id) else { return [] }
+                  let world = scene.nodes.world(of: id) else { return nil }
             let ctx = HandleContext(node: id, world: world)
             shape.sceneGUI(ctx)
-            return ctx.items
+            return ctx
         }
     }
 

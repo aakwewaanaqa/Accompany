@@ -19,6 +19,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     var handle : H
     var camera : Camera
     var items  : [(id: PointRef, value: Vec3)]   // World 位置
+    var lines  : [(Vec3, Vec3)] = []             // World，ctx.line 畫的線，在點的下面
     var onMove : ([PointRef: Vec3]) -> Void
     var hitRadius: Double = 8
 
@@ -167,6 +168,14 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     private var canvas: some View {
         Canvas { ctx, size in
             ctx.translateBy(x: size.width / 2, y: size.height / 2)
+            for (a, b) in lines {
+                guard let pa = screen(a), let pb = screen(b) else { continue }   // 有一端在相機後面就先不畫
+                var line = Path()
+                line.move(to: pa)
+                line.addLine(to: pb)
+                ctx.stroke(line, with: .color(.black.opacity(0.5)), lineWidth: 2.5)
+                ctx.stroke(line, with: .color(.white), lineWidth: 1)
+            }
             for item in items { handle.draw(ctx, camera, item.value, selected: editor.points.contains(item.id)) }
             if let m = marquee {
                 let rect = Path(CGRect(x: min(m.from.x, m.to.x), y: min(m.from.y, m.to.y),
