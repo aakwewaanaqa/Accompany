@@ -15,20 +15,18 @@ extension Path3Obj: ShapeEditor {
     }
 
     // 每個錨點一個點，有把手的那一邊再多一個點，畫一條線連回錨點。
-    // 先算錨點的新位置，把手的新位置減掉它就是新的偏移：只拖錨點時把手跟著走，
-    // 錨點和把手一起被 G 時把手也只動一次。
+    // 先算錨點的新位置，把手跟著它走；把手被拖了才交給 setHandles 重找平面，沒動就不碰，免得誤差累積。
     mutating func sceneGUI(_ ctx: HandleContext) {
         for p in paths.indices {
             for c in paths[p].contours.indices {
                 for a in paths[p].contours[c].anchors.indices {
                     var anchor = paths[p].contours[c].anchors[a]
-                    anchor.pos = ctx.point(HandleID(anchor: anchor.id, slot: .pos), anchor.pos)
-                    for slot in [HandleID.Slot.in, .out] {
-                        let key: WritableKeyPath<Anchor, Vec3?> = slot == .in ? \.in : \.out
-                        guard let offset = anchor[keyPath: key] else { continue }
-                        let end = ctx.point(HandleID(anchor: anchor.id, slot: slot), anchor.pos + offset)
-                        ctx.line(anchor.pos, end)
-                        anchor[keyPath: key] = end - anchor.pos
+                    anchor.origin = ctx.point(HandleID(anchor: anchor.id, slot: .origin), anchor.origin)
+                    let i = anchor.inPoint.map  { ctx.point(HandleID(anchor: anchor.id, slot: .in),  $0) }
+                    let o = anchor.outPoint.map { ctx.point(HandleID(anchor: anchor.id, slot: .out), $0) }
+                    for end in [i, o].compactMap({ $0 }) { ctx.line(anchor.origin, end) }
+                    if i != anchor.inPoint || o != anchor.outPoint {
+                        anchor.setHandles(in: i.map { $0 - anchor.origin }, out: o.map { $0 - anchor.origin })
                     }
                     paths[p].contours[c].anchors[a] = anchor
                 }
@@ -39,7 +37,7 @@ extension Path3Obj: ShapeEditor {
 
 // 物件裡的哪一個點：哪個錨點的哪一格。用 Anchor.id，插入、刪除別的點也不會指歪。
 struct HandleID: Hashable {
-    enum Slot: Hashable { case pos, `in`, out }
+    enum Slot: Hashable { case origin, `in`, out }
     var anchor: Anchor.ID
     var slot  : Slot
 }

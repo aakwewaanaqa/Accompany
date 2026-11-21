@@ -9,7 +9,7 @@ import Foundation
 
 struct Path3 {
     var contours: [Contour] = [
-        Contour(anchors: [Anchor(pos: Vec3(-10, 0, 0)), Anchor(pos: Vec3(10, 0, 0)), Anchor(pos: Vec3(0, 10, 0))],
+        Contour(anchors: [Anchor(origin: Vec3(-10, 0, 0)), Anchor(origin: Vec3(10, 0, 0)), Anchor(origin: Vec3(0, 10, 0))],
                 closed: true)
     ]
 
@@ -68,7 +68,7 @@ extension Path3 {
             let a = Double(k) / Double(petals) * 2 * .pi
             let r = Vec3(cos(a), sin(a), 0)       // 往外
             let t = Vec3(-sin(a), cos(a), 0)      // 花瓣寬的方向
-            let petal = Anchor(pos: .zero,
+            let petal = Anchor(origin: .zero,
                                in : r * radius * 1.3 + t * radius * 0.6 - z * twist,
                                out: r * radius * 1.3 - t * radius * 0.6 + z * twist)
             return Contour(anchors: [petal], closed: true)

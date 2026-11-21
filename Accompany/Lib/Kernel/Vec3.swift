@@ -12,6 +12,7 @@
 import Foundation
 import simd
 typealias Vec3 = SIMD3<Double>
+typealias Vec2 = SIMD2<Double>
 extension Vec3 {
     func dot   (_ other: Vec3) -> Double { simd_dot(self, other) }
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
