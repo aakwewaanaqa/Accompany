@@ -16,6 +16,7 @@ final class HandleContext {
     private let moves: [PointRef: Vec3]                    // World
     private(set) var items: [HandleItem] = []                    // World
     private(set) var lines: [(Vec3, Vec3)] = []                  // World，畫在點的下面
+    private(set) var walks: [PointRef: [Walk: PointRef]] = [:]   // 鍵盤走選取：從哪個點往哪走到哪個點
 
     init(node: Node.ID, world: CVec4x4<Space.Model, Space.World>, moves: [PointRef: Vec3] = [:]) {
         self.node  = node
@@ -27,7 +28,7 @@ final class HandleContext {
     // facing 是這個點「朝哪」（Model 空間的方向），給了就畫成指向那裡的三角形，
     // 疊在一起的點才分得出誰是誰；不給就是菱形。
     func point(_ key: some Hashable, _ position: Vec3, facing: Vec3? = nil) -> Vec3 {
-        let id = PointRef(node: node, key: AnyHashable(key))
+        let id = ref(key)
         if let moved = moves[id] {
             return world.inverse.transformPoint(moved.c3(Space.World.self)).raw
         }
@@ -41,6 +42,23 @@ final class HandleContext {
         lines.append((toWorld(a), toWorld(b)))
     }
 
+    // 鍵盤走選取（Pickwalk）用的關係。形狀只說誰連到誰，按哪個鍵在 HandleView。
+    //   walk   這個點往某個方向是誰（例如把手的 up 是它的錨點、錨點的 in 是它的 in 把手）
+    //   chain  一串點的前後順序，頭尾接起來
+    func walk(_ from: some Hashable, _ dir: Walk, to: some Hashable) {
+        walks[ref(from), default: [:]][dir] = ref(to)
+    }
+
+    func chain(_ keys: [some Hashable]) {
+        let refs = keys.map(ref)
+        for (i, r) in refs.enumerated() {
+            walks[r, default: [:]][.prev] = refs[(i + refs.count - 1) % refs.count]
+            walks[r, default: [:]][.next] = refs[(i + 1) % refs.count]
+        }
+    }
+
+    private func ref(_ key: some Hashable) -> PointRef { PointRef(node: node, key: AnyHashable(key)) }
+
     private func toWorld(_ p: Vec3) -> Vec3 {
         world.transformPoint(p.c3(Space.Model.self)).raw
     }
@@ -52,3 +70,5 @@ struct HandleItem {
     var value : Vec3
     var facing: Vec3?
 }
+
+enum Walk: Hashable { case up, prev, next, `in`, out }

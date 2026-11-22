@@ -15,6 +15,7 @@ struct SceneEditor: View {
     @Bindable private var editor = Editor.shared
 
     var body: some View {
+        let handles = handles   // 一次 body 只跑一次 sceneGUI
         // 左 Hierarchy、中 Viewport、右 Inspector。
         NavigationSplitView {
             SceneHierarchy(nodes: $scene.nodes)
@@ -23,6 +24,7 @@ struct SceneEditor: View {
             Viewport(camera: scene.camera, nodes: scene.nodes, background: scene.background)
                 .modifier(HandleView(handle: PointHandle(), camera: scene.camera,
                                      items: handles.flatMap(\.items), lines: handles.flatMap(\.lines),
+                                     walks: handles.reduce(into: [:]) { $0.merge($1.walks) { a, _ in a } },
                                      onMove: movePoints))
                 .modifier(modalTransform)
                 .modifier(FlyControls(camera: $scene.camera))

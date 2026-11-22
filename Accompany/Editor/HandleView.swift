@@ -14,12 +14,15 @@ import simd
 //   點空白拖一個框      框選（⇧ 加選）；只點一下沒拖就是清空
 //   G                  選到的點平行螢幕移動；左鍵 / Enter 確認，Esc / 右鍵 取消
 //     X / Y / Z        鎖在 World 的那一軸；⇧X / ⇧Y / ⇧Z 排除那一軸。再按一次解除
+//   W / A / D / Q / E  走選取（Pickwalk）：W 回到錨點、A / D 前一個／下一個錨點、Q / E 到 in / out；⇧ 加選。
+//                      按住 Space 時是飛行，不走
 // 選取是 Editor.shared.points，G 要動誰、畫哪個橘色都看它。新位置整批交給 onMove，寫回哪裡由呼叫的人決定。
 struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     var handle : H
     var camera : Camera
     var items  : [HandleItem]                    // World 位置
     var lines  : [(Vec3, Vec3)] = []             // World，ctx.line 畫的線，在點的下面
+    var walks  : [PointRef: [Walk: PointRef]] = [:]   // ctx.walk / ctx.chain 記的關係
     var onMove : ([PointRef: Vec3]) -> Void
     var hitRadius: Double = 8
 
@@ -154,6 +157,11 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
         let modal = session?.isModal == true
         switch kind {
         case .key(.g, shift: false) where !modal: begin()
+        case .key(.w, let shift) where !modal: walk(.up,   extend: shift)
+        case .key(.a, let shift) where !modal: walk(.prev, extend: shift)
+        case .key(.d, let shift) where !modal: walk(.next, extend: shift)
+        case .key(.q, let shift) where !modal: walk(.in,   extend: shift)
+        case .key(.e, let shift) where !modal: walk(.out,  extend: shift)
         case .key(.x, let shift) where modal: constrain(shift ? .plane(0) : .axis(0))
         case .key(.y, let shift) where modal: constrain(shift ? .plane(1) : .axis(1))
         case .key(.z, let shift) where modal: constrain(shift ? .plane(2) : .axis(2))
@@ -161,6 +169,13 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
         case .key(.esc, _), .rightMouse:      end(confirmed: false)
         default: break
         }
+    }
+
+    // 選到的每個點各走一步。把手自己走不了的（前後、另一根把手），就從它的錨點走。走不動的留在原地。
+    private func walk(_ dir: Walk, extend: Bool) {
+        guard enabled, session == nil, !Input.shared.held.contains(.space) else { return }
+        let to = Set(editor.points.map { p in walks[p]?[dir] ?? walks[p]?[.up].flatMap { walks[$0]?[dir] } ?? p })
+        if extend { editor.points.formUnion(to) } else { editor.points = to }
     }
 
     // MARK: 畫
