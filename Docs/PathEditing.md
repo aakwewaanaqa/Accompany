@@ -26,7 +26,8 @@ struct Anchor: Identifiable {
     var rot   : Quat         // 錨點自己的平面；identity = XY 平面，法向量 +Z
     var `in`  : Vec2?        // 平面上的偏移；nil = 這一邊是直線（把手收起來）
     var out   : Vec2?
-    var mode = Mode.corner
+    var alignAngle  = false  // 連動開關，見下面「兩根把手怎麼連動」
+    var alignLength = false
 }
 ```
 
@@ -59,26 +60,71 @@ struct Anchor: Identifiable {
 
 **兩根把手怎麼連動**（`mode`）
 
-| mode | 規則 | 對照 |
+**決定：先用 keymap 做出編輯效果，mode 只做兩個開關。**
+
+使用者問：「G / S / R 就能做的事，幹嘛用 mode？」單獨選一根把手時，只要把 pivot 放在它的錨點上，大部分連動用 GSR 就做得到：
+
+| 想做的事 | GSR | 要 mode 嗎 |
 |---|---|---|
-| `corner` | 各動各的 | Blender Free、Illustrator ⌥ 拆開 |
-| `smooth` | 保持共線（3D 共線，不是螢幕上看起來共線），長度各自 | Blender Aligned、Illustrator 平滑點 |
-| `smooth` 比例 | 保持共線，兩邊長度比例不變 | — |
-| `symmetric` | 完全鏡像，方向和長度都一樣 | Inkscape Symmetric |
-| `auto` | 把手由前後鄰點自動算，不用拉 | Blender Auto |
-| `vector` | 把手指向鄰點、長度 1/3，看起來是直線 | Blender Vector |
+| 兩根一起轉 | 選錨點按 `R`（轉 `rot`） | 不用 |
+| 兩根一起伸縮 | 選錨點按 `S`（兩個 `Vec2` 乘同一個數） | 不用 |
+| 只改一根的長度、方向不變 | 選把手按 `S`，pivot 在錨點 | 不用 |
+| 只轉一根 | 選把手按 `R`，pivot 在錨點 | 不用（就是 corner） |
 
-- `smooth` 只有一邊有把手時：那根把手鎖在直線的延長線上，直線順順地接進曲線。
-- `smooth` 的兩種長度規則要不要都做、怎麼切換：**待定**。
-- `vector` 是不是使用者說的「將 c2 歸到目標點」：**待確認**。
+錨點整組做 S / R 時，夾角和長度比例都不變，不管 mode 是什麼都不會被破壞。
 
-連動寫在形狀的 `sceneGUI` 裡：ctx 說「out 被拖到這裡」，形狀照 `mode` 改 `in`。
+做法（`HandleView`，不認識 Anchor，只看 `ctx.walk`）：
+
+- 要動的點 = 選到的點 + 選到的錨點底下的把手（`walk .in / .out`）。把手只是跟著變換，不會被選起來
+- 中心 = 每個選到的點換成主人（把手 → `walk .up`，錨點是自己），去重後取平均
+- S：滑鼠離中心的距離比；X / Y / Z 只縮那一軸，⇧ 排除那一軸
+- R：繞視線轉；X / Y / Z 繞那一軸。轉出錨點平面時交給 `setHandles` 重找平面
+- `S` `S` / `R` `R`（已做）：再按一次，中心從錨點換成**選到的把手**：把手尖端不動，錨點和另一根把手繞著它轉／縮放，從把手那頭甩整個角。再按一次切回來
+  - 只選錨點時沒有把手可當中心，跟 `S` / `R` 一樣
+  - 試過「每個錨點繞自己的法向量轉」（Individual Origins），使用者：「視覺上很不知所以然」，拿掉了
+
+mode 只剩兩件事要管：**用滑鼠或 G 拖一根把手**（方向和長度一起變，另一根要不要跟）、**記住意圖**（這個點是平滑的，隨手拖一下也不壞，跟存 `rot` 同一個道理）。
+
+```swift
+var alignAngle  = false   // 拖一根時另一根跟著轉，保持共線（3D 共線，不是螢幕上共線）
+var alignLength = false   // 拖一根時另一根長度跟著變成一樣長
+```
+
+| alignAngle | alignLength | 等於 | 對照 |
+|---|---|---|---|
+| ✗ | ✗ | corner | Blender Free、Illustrator ⌥ 拆開 |
+| ✓ | ✗ | smooth | Blender Aligned、Illustrator 平滑點 |
+| ✓ | ✓ | symmetric | Inkscape Symmetric |
+| ✗ | ✓ | 方向各自、長度一樣 | 沒有軟體有，用途待發掘 |
+
+- 兩條規則各自是 2D 數學，互不牽扯：角度 = `out` 方向是 `-in` 方向，長度 = `|out| = |in|`
+- 只有一邊有把手 + `alignAngle`：那根鎖在直線的延長線上，直線順順地接進曲線
+- 連動寫在形狀的 `sceneGUI` 裡：ctx 說「out 被拖到這裡」，形狀照開關改 `in`
+
+之後再說：
+
+- **連續值**（使用者：「簡直 op」）：兩個開關變成 `0…1`，0.5 = 拖一根、另一根只跟一半，做出半軟的角
+- `auto`（把手由前後鄰點自動算，Blender Auto）、`vector`（指向鄰點、長度 1/3；是不是使用者說的「將 c2 歸到目標點」：**待確認**）
+- 鍵位：`|` 斷開、`~` 平滑、`=` 等長，見「形狀記法」
+
+**怎麼顯示**（幾何課本的記號）：
+
+| 狀態 | Viewport | 怎麼記 |
+|---|---|---|
+| `alignLength` | 兩根把手線上各一道短槓 | 幾何的等長記號 |
+| `alignAngle` | 兩根線在錨點接成一條實線 | 一直線 = 180° |
+| 都沒開 | 線在錨點前斷開一小段 | `|` 斷開 |
+| 連續值 | 短槓、實線的不透明度跟著數值 | 越緊越實 |
+
+- 只畫選到的錨點，免得滿畫面短槓
+- Inspector：兩個 toggle（之後是滑桿）＋ corner / smooth / symmetric 三個 preset；批次選取時值不一樣就顯示混合狀態（滑桿上每個錨點一個小點）
 
 ## 操作
 
 ### 把手、線段
 
-- 拖把手（照 `mode` 連動）
+- 拖把手（照 `alignAngle` / `alignLength` 連動）
+- 選把手 S / R：pivot 在它的錨點；選錨點 S / R：兩根一起
 - 把手歸零（收起來 → nil）
 - 從尖角拉出把手（歸零的反向）
 - 整段變直線（兩端相鄰的把手都收起來）
@@ -138,6 +184,18 @@ struct Anchor: Identifiable {
 - 存成 `CScene` 裡一組組的 `Set<AnchorRef>`（Node.ID + Anchor.id）；套用那一趟把同組的錨點一起放進 moves
 - 物件 G / R 時約束要不要雙向：待定
 - 不是使用者說的 Weld，優先度低
+
+## 不用滑鼠拖曳
+
+一律不處理滑鼠拖曳：滑鼠只指、只點，不按住。
+
+- 不傷手腕：按住滑鼠鍵拖曳是腕隧道症候群的來源
+- 逼自己講清楚在哪個平面上動：直接拖會偷偷用相機平面，相機一轉方向就變
+- 改資料只剩 G / S / R 一條路，每次都能確認或取消
+
+框選也改成鍵盤觸發（點兩下定兩個角），或用語意選取取代。純鍵盤的其他點子在 `Ideas.md`。
+
+下面「拖曳」指的是 G 時滑鼠移動（不按住）的手感。
 
 ## 3D 拖曳的平面
 
@@ -271,7 +329,7 @@ Pickwalk 用的是空間記法：把手長在錨點「下面」，所以 ↑ 回
 ## 建議順序
 
 1. `Anchor` 資料結構 + 轉成 cubic；`twistedFlower` 這些產生 path 的程式跟著改
-2. `corner` / `smooth` / `symmetric` 連動
+2. Keymap 編輯：選把手時 S / R 的 pivot 在錨點、選錨點時 S / R 兩根一起（**已做**）；再做 `alignAngle` / `alignLength` 兩個開關的連動
 3. 控制點和錨點畫成不同形狀（`ctx.control`），只顯示選到的錨點的把手
 4. 重疊：Pickwalk（W / A / D / Q / E 已做）＋錨點優先；再點一次換下一個（指向三角形已做）
 5. 焊接：合併到中點 / 第一個 / 最後一個，維持形狀；選取要記得先後
