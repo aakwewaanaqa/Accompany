@@ -15,15 +15,19 @@ extension Path3Obj: ShapeEditor {
     }
 
     // 每個錨點一個點，有把手的那一邊再多一個點，畫一條線連回錨點。
+    // 每個點都帶著方向：錨點朝曲線往前走的方向（切線），把手朝離開錨點的方向。
+    // 疊在同一處的點（例如花心的五個錨點）就會各指各的花瓣，數得出有幾個、認得出是誰。
     // 先算錨點的新位置，把手跟著它走；把手被拖了才交給 setHandles 重找平面，沒動就不碰，免得誤差累積。
     mutating func sceneGUI(_ ctx: HandleContext) {
         for p in paths.indices {
             for c in paths[p].contours.indices {
-                for a in paths[p].contours[c].anchors.indices {
-                    var anchor = paths[p].contours[c].anchors[a]
-                    anchor.origin = ctx.point(HandleID(anchor: anchor.id, slot: .origin), anchor.origin)
-                    let i = anchor.inPoint.map  { ctx.point(HandleID(anchor: anchor.id, slot: .in),  $0) }
-                    let o = anchor.outPoint.map { ctx.point(HandleID(anchor: anchor.id, slot: .out), $0) }
+                let contour = paths[p].contours[c]
+                for a in contour.anchors.indices {
+                    var anchor = contour.anchors[a]
+                    anchor.origin = ctx.point(HandleID(anchor: anchor.id, slot: .origin), anchor.origin,
+                                              facing: contour.tangent(at: a))
+                    let i = anchor.inPoint.map  { ctx.point(HandleID(anchor: anchor.id, slot: .in),  $0, facing: $0 - anchor.origin) }
+                    let o = anchor.outPoint.map { ctx.point(HandleID(anchor: anchor.id, slot: .out), $0, facing: $0 - anchor.origin) }
                     for end in [i, o].compactMap({ $0 }) { ctx.line(anchor.origin, end) }
                     if i != anchor.inPoint || o != anchor.outPoint {
                         anchor.setHandles(in: i.map { $0 - anchor.origin }, out: o.map { $0 - anchor.origin })

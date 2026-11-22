@@ -18,7 +18,7 @@ import simd
 struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     var handle : H
     var camera : Camera
-    var items  : [(id: PointRef, value: Vec3)]   // World 位置
+    var items  : [HandleItem]                    // World 位置
     var lines  : [(Vec3, Vec3)] = []             // World，ctx.line 畫的線，在點的下面
     var onMove : ([PointRef: Vec3]) -> Void
     var hitRadius: Double = 8
@@ -176,7 +176,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                 ctx.stroke(line, with: .color(.black.opacity(0.5)), lineWidth: 2.5)
                 ctx.stroke(line, with: .color(.white), lineWidth: 1)
             }
-            for item in items { handle.draw(ctx, camera, item.value, selected: editor.points.contains(item.id)) }
+            for item in items { handle.draw(ctx, camera, item.value, selected: editor.points.contains(item.id), facing: item.facing) }
             if let m = marquee {
                 let rect = Path(CGRect(x: min(m.from.x, m.to.x), y: min(m.from.y, m.to.y),
                                        width: abs(m.to.x - m.from.x), height: abs(m.to.y - m.from.y)))

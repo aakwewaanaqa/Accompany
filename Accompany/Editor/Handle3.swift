@@ -10,7 +10,9 @@ import SwiftUI
 protocol Handle3 {
     associatedtype Value                  // PointHandle 是位置，旋轉 handle 是 Quat
 
-    func draw    (_ ctx   : GraphicsContext, _ camera : Camera , _ value : Value, selected: Bool     ) -> Void
+    // facing：World 方向，handle 自己決定怎麼表現（PointHandle 畫成指向那裡的三角形）。
+    func draw    (_ ctx   : GraphicsContext, _ camera : Camera , _ value : Value, selected: Bool,
+                  facing  : Vec3?) -> Void
     func distance(_ mouse : CGPoint        , _ camera : Camera , _ value : Value                    ) -> Double
     // 滑鼠從 from 移到 to，start 會變成什麼。按住拖是 .free，G 再加上鎖軸；算不出來（軸正對相機）就 nil。
     func drag    (_ start : Value          , from     : CGPoint, to      : CGPoint, _ camera: Camera,

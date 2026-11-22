@@ -13,9 +13,11 @@ import simd
 struct Anchor: Identifiable {
     let id = UUID()      // 身分，插入點之後選取也不會指歪
     var origin: Vec3
-    var rot   = Quat.identity   // identity = XY 平面，法向量 +Z
-    var `in`  : Vec2?           // nil = 這一邊是直線（把手收起來）
-    var out   : Vec2?
+    // 平面座標只有 Anchor 自己懂，外面拿不到，就不會拿去當成別的空間用。
+    // 要讀寫把手走 inPoint / outPoint / setHandles，都是相對同一個空間的 3D 點。
+    private var rot   = Quat.identity   // identity = XY 平面，法向量 +Z
+    private var `in`  : Vec2?           // nil = 這一邊是直線（把手收起來）
+    private var out   : Vec2?
     var mode  = Mode.corner
 
     // 兩根把手怎麼連動。連動還沒做，先都當 corner。
@@ -77,7 +79,7 @@ struct Contour {
 extension Contour {
     // a 到 b 這一段：兩邊都沒把手就是直線，有一邊有就是 cubic，沒有的那邊控制點落在錨點上。
     static func segment(_ a: Anchor, _ b: Anchor) -> PathCommand3 {
-        if a.out == nil && b.in == nil { return .line(to: b.origin) }
+        if a.outPoint == nil && b.inPoint == nil { return .line(to: b.origin) }
         return .cubic(c1: a.outPoint ?? a.origin, c2: b.inPoint ?? b.origin, end: b.origin)
     }
 
@@ -90,5 +92,19 @@ extension Contour {
             cmds.append(.close)
         }
         return cmds
+    }
+}
+
+extension Contour {
+    // 第 a 個錨點往前走的方向：有 out 就是 out，沒有就是 in 的反方向，都沒有（直線）就朝下一個錨點、
+    // 再沒有就從上一個錨點過來的方向。只有一個點又沒把手的話是 nil。
+    func tangent(at a: Int) -> Vec3? {
+        let anchor = anchors[a]
+        if let o = anchor.outPoint { return o - anchor.origin }
+        if let i = anchor.inPoint  { return anchor.origin - i }
+        let n = anchors.count
+        guard n > 1 else { return nil }
+        if a + 1 < n || closed { return anchors[(a + 1) % n].origin - anchor.origin }
+        return anchor.origin - anchors[a - 1].origin
     }
 }
