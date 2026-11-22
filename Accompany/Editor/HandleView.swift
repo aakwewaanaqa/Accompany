@@ -12,8 +12,12 @@ import simd
 // 跟 ModalTransform 一樣是 modifier：要包住 Viewport 才收得到它的滑鼠。
 //   點 handle          選它（⇧ 加選／取消）；按住拖，選到的點一起動
 //   點空白拖一個框      框選（⇧ 加選）；只點一下沒拖就是清空
-//   G                  選到的點平行螢幕移動；左鍵 / Enter 確認，Esc / 右鍵 取消
-//     X / Y / Z        鎖在 World 的那一軸；⇧X / ⇧Y / ⇧Z 排除那一軸。再按一次解除
+//   G / S / R          選到的點移動 / 縮放 / 繞視線轉；左鍵 / Enter 確認，Esc / 右鍵 取消
+//     X / Y / Z        鎖在 World 的那一軸；⇧X / ⇧Y / ⇧Z 排除那一軸（R 只能鎖軸）。再按一次解除
+//     選到錨點時它的把手跟著一起變換（ctx.walk 的 in / out）；中心是選到的點的「主人」（把手的主人是錨點）的平均，
+//     所以只選一個錨點按 S 是把手繞著它縮放，只選一根把手按 S 是只改長度
+//     S S / R R        再按一次：中心換成選到的把手，它不動，錨點和另一根把手繞著它轉 / 縮放（從把手那頭甩整個角）。
+//                      選到的錨點照舊。再按一次切回來
 //   W / A / D / Q / E  走選取（Pickwalk）：W 回到錨點、A / D 前一個／下一個錨點、Q / E 到 in / out；⇧ 加選。
 //                      按住 Space 時是飛行，不走
 // 選取是 Editor.shared.points，G 要動誰、畫哪個橘色都看它。新位置整批交給 onMove，寫回哪裡由呼叫的人決定。
@@ -27,13 +31,20 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     var hitRadius: Double = 8
 
     // 一次移動：哪些點、各自原本在哪。每一幀都從 start 重算，不累加；取消就整批寫回 start。
-    private enum Mode { case drag(hot: PointRef), grab }   // hot：滑鼠按住的那個，像 Unity 的 hotControl
+    private enum Mode { case drag(hot: PointRef), grab, scale, rotate }   // hot：滑鼠按住的那個，像 Unity 的 hotControl
     private struct Session {
         var mode      : Mode
         var constraint = AxisConstraint.free
         var start     : [PointRef: Vec3]
         var mouse     : CGPoint     // 開始時的滑鼠
-        var center    : Vec3        // 選到的點的平均，G 的平面和導引線都穿過它
+        var center    : Vec3        // 主人的平均：G 的平面、S / R 的中心、導引線都穿過它
+        var lastAngle : Double = 0  // R：上一次滑鼠繞中心的角度
+        var angle     : Double = 0  // R：累積的角度（處理過 ±π 的跳動）
+        var moving    : Set<PointRef> = []           // S / R 要動的點；start 裡其他的點（swing 用的）留在原地
+        var swing     : [PointRef: PointRef] = [:]   // S S / R R：錨點、另一根把手 → 繞哪根選到的把手
+        var swingCenter = Vec3.zero                   // 那些把手的平均，滑鼠繞它
+        var swinging  = false                         // S S / R R 中
+        var pivot     : Vec3 { swinging && !swing.isEmpty ? swingCenter : center }
         var isModal   : Bool { if case .drag = mode { false } else { true } }
     }
     private struct Marquee { var from: CGPoint; var to: CGPoint }
@@ -115,18 +126,34 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
             .min { $0.1 < $1.1 }?.0
     }
 
+    // 要動的點 = 選到的 + 選到的錨點底下的把手；中心 = 選到的點各自的主人，去重後取平均。
     private func makeSession(_ mode: Mode, _ mouse: CGPoint) -> Session {
-        let start = Dictionary(items.filter { editor.points.contains($0.id) }.map { ($0.id, $0.value) },
-                               uniquingKeysWith: { a, _ in a })
-        let center = start.values.reduce(Vec3.zero, +) / Double(max(start.count, 1))
-        return Session(mode: mode, start: start, mouse: mouse, center: center)
+        let value = Dictionary(items.map { ($0.id, $0.value) }, uniquingKeysWith: { a, _ in a })
+        let moving = editor.points.union(editor.points.flatMap { p in [Walk.in, .out].compactMap { walks[p]?[$0] } })
+        let owners = Set(editor.points.map { walks[$0]?[.up] ?? $0 }).compactMap { value[$0] }
+        let center = owners.reduce(Vec3.zero, +) / Double(max(owners.count, 1))
+        // 選到的把手 h、它的錨點 a：S S / R R 時 a 和 a 的另一根把手繞 h。
+        var swing: [PointRef: PointRef] = [:]
+        for h in editor.points {
+            guard let a = walks[h]?[.up], !editor.points.contains(a) else { continue }
+            swing[a] = h
+            for o in [Walk.in, .out].compactMap({ walks[a]?[$0] }) where o != h && !editor.points.contains(o) { swing[o] = h }
+        }
+        let pivots = Set(swing.values).compactMap { value[$0] }
+        // G 和拖曳整批平移 start，swing 的點只在 S / R 才放進來，免得跟著動。
+        let swings = switch mode { case .scale, .rotate: true; default: false }
+        let start = value.filter { moving.contains($0.key) || (swings && swing[$0.key] != nil) }
+        var s = Session(mode: mode, start: start, mouse: mouse, center: center, moving: moving, swing: swing,
+                        swingCenter: pivots.reduce(Vec3.zero, +) / Double(max(pivots.count, 1)))
+        if let o = screen(center) { s.lastAngle = atan2(mouse.y - o.y, mouse.x - o.x) }
+        return s
     }
 
-    // MARK: G
+    // MARK: G / S / R
 
-    private func begin() {
-        guard enabled, session == nil, !editor.points.isEmpty, let mouse else { return }
-        session = makeSession(.grab, mouse)
+    private func begin(_ mode: Mode) {
+        guard enabled, session == nil, !editor.points.isEmpty, !Input.shared.held.contains(.space), let mouse else { return }
+        session = makeSession(mode, mouse)
         editor.modal = true
     }
 
@@ -137,26 +164,84 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
         editor.modal = false
     }
 
+    // S S / R R：同一個模式裡再按一次，中心在「錨點」和「選到的把手」之間切換。
+    private func toggleIndividual(_ mode: Mode) {
+        guard var s = session else { return }
+        switch (s.mode, mode) {
+        case (.scale, .scale), (.rotate, .rotate): break
+        default: return
+        }
+        s.swinging.toggle()
+        if let o = screen(s.pivot), let mouse { s.lastAngle = atan2(mouse.y - o.y, mouse.x - o.x) }   // 中心換了，角度從這裡接著算
+        session = s
+        update()
+    }
+
+    // S / R 的每個點繞哪裡：平常繞中心；S S / R R 時錨點和另一根把手繞選到的把手，選到的把手不動。
+    private func around(_ s: Session, _ f: (Vec3, Vec3) -> Vec3) -> [PointRef: Vec3] {
+        Dictionary(uniqueKeysWithValues: s.start.map { p, v in
+            if s.swinging, let h = s.swing[p], let c = s.start[h] { return (p, f(c, v)) }
+            if s.swinging, s.swing.values.contains(p) { return (p, v) }
+            return (p, s.moving.contains(p) ? f(s.center, v) : v)
+        })
+    }
+
     // 再按同一個鍵就解除。
     private func constrain(_ c: AxisConstraint) {
         guard var s = session, s.isModal else { return }
+        if case .rotate = s.mode, case .plane = c { return }
         s.constraint = s.constraint == c ? .free : c
         session = s
         update()
     }
 
-    // 把中心當成 handle 拖，拖出來的位移套到每個選到的點。
     private func update() {
-        guard let s = session, s.isModal, let mouse,
-              let c = handle.drag(s.center, from: s.mouse, to: mouse, camera, s.constraint) else { return }
-        onMove(s.start.mapValues { $0 + (c - s.center) })
+        guard var s = session, s.isModal, let mouse else { return }
+        switch s.mode {
+        case .drag: return
+        // 把中心當成 handle 拖，拖出來的位移套到每個點。
+        case .grab:
+            guard let c = handle.drag(s.center, from: s.mouse, to: mouse, camera, s.constraint) else { return }
+            onMove(s.start.mapValues { $0 + (c - s.center) })
+        // 滑鼠離中心的距離 / 開始時的距離 = 倍率（Blender 一樣）。鎖軸只縮那一軸，排除就是那一軸不縮。
+        case .scale:
+            guard let o = screen(s.pivot) else { return }
+            let d0 = hypot(s.mouse.x - o.x, s.mouse.y - o.y)
+            guard d0 > 1 else { return }
+            let k = hypot(mouse.x - o.x, mouse.y - o.y) / d0
+            let f: Vec3 = switch s.constraint {
+            case .free: Vec3(repeating: k)
+            case .axis(let i): Vec3(repeating: 1) + Vec3.axis(i) * (k - 1)
+            case .plane(let i): Vec3(repeating: k) - Vec3.axis(i) * (k - 1)
+            }
+            onMove(around(s) { c, v in c + (v - c) * f })
+        // 跟 ModalTransform 的 R 同一套：滑鼠繞中心轉了多少，點就繞軸轉多少。沒鎖軸是視線。
+        case .rotate:
+            guard let o = screen(s.pivot) else { return }
+            let a = atan2(mouse.y - o.y, mouse.x - o.x)
+            var d = a - s.lastAngle
+            if d > .pi { d -= 2 * .pi }
+            if d < -.pi { d += 2 * .pi }
+            s.angle += d
+            s.lastAngle = a
+            session = s
+            let axis: Vec3 = if case .axis(let i) = s.constraint { .axis(i) } else { -camera.forward.raw }
+            // 右手定則：軸朝向相機時，正角度在畫面上是逆時針；螢幕 y 朝下，atan2 的正方向剛好是順時針。
+            let towardViewer = camera.view.transformDirection(axis).z > 0
+            let q = Quat.angleAxis(Degree(degree: (towardViewer ? -s.angle : s.angle) / .pi * 180), axis)
+            onMove(around(s) { c, v in c + q * (v - c) })
+        }
     }
 
     // Input 收到的按下。G 只在沒進行中時開始，其他只在 G 進行中才有意義。
     private func run(_ kind: Input.Kind) {
         let modal = session?.isModal == true
         switch kind {
-        case .key(.g, shift: false) where !modal: begin()
+        case .key(.g, shift: false) where !modal: begin(.grab)
+        case .key(.s, shift: false) where !modal: begin(.scale)
+        case .key(.r, shift: false) where !modal: begin(.rotate)
+        case .key(.s, shift: false) where modal: toggleIndividual(.scale)
+        case .key(.r, shift: false) where modal: toggleIndividual(.rotate)
         case .key(.w, let shift) where !modal: walk(.up,   extend: shift)
         case .key(.a, let shift) where !modal: walk(.prev, extend: shift)
         case .key(.d, let shift) where !modal: walk(.next, extend: shift)
@@ -216,6 +301,17 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                     line.move(to: CGPoint(x: o.x - d.x * far, y: o.y - d.y * far))
                     line.addLine(to: CGPoint(x: o.x + d.x * far, y: o.y + d.y * far))
                     ctx.stroke(line, with: .color(Self.colors[i]), lineWidth: 1.5)
+                }
+                // S / R：從中心拉一條虛線到滑鼠，看得出繞著誰。
+                switch s.mode {
+                case .scale, .rotate:
+                    if let mouse, let o = screen(s.pivot) {
+                        var line = Path()
+                        line.move(to: o)
+                        line.addLine(to: mouse)
+                        ctx.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    }
+                default: break
                 }
             }
         }
