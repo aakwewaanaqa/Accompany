@@ -19,7 +19,7 @@ struct FlyControls: ViewModifier {
     @FocusState private var focused: Bool
 
     // 按鍵、兩指滑動都從 Input 拿；WASD 只在 Viewport 有焦點時才會進到 held。
-    private var input: Input { .shared }
+    private var input: Input { .s }
 
     func body(content: Content) -> some View {
         content

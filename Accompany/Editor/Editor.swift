@@ -5,12 +5,12 @@
 
 import SwiftUI
 
-// Unity 的 Selection / Tools：Editor 自己的狀態，全 app 一份，誰要就直接讀 Editor.shared。
+// Unity 的 Selection / Tools：Editor 自己的狀態，全 app 一份，誰要就直接讀 Editor.s。
 // 場景內容（CScene）不放這裡，那是文件，之後可能一個檔案一份。
 // @Observable：View 的 body 讀到哪個屬性，那個屬性變了就重畫，全域的也一樣追得到。
 @MainActor @Observable
 final class Editor {
-    static let shared = Editor()
+    static let s = Editor()
 
     var persona = Persona.object
     var selection: Set<Node.ID> = [] {   // 兩個 persona 共用

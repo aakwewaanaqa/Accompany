@@ -17,7 +17,7 @@ struct Viewport : View {
     var skyTop     = Color(hex: 0x5B9BD5)
     var skyHorizon = Color(hex: 0xDCEBF5)
 
-    private var editor: Editor { .shared }
+    private var editor: Editor { .s }
     private var selection: Set<Node.ID> { editor.selection }
 
     var body: some View {
@@ -60,7 +60,7 @@ struct Viewport : View {
             // 線畫在最上面，所以先找線：線本身太細，加粗成 8pt 的帶子再判斷點在不在裡面。
             let hit = strokes().first { $0.fill.contains(p) || $0.path.strokedPath(StrokeStyle(lineWidth: 8)).contains(p) }?.id
                 ?? shapes().reversed().first { $0.path.contains(p) }?.id
-            if Input.shared.shift {
+            if Input.s.shift {
                 if let hit { editor.selection.formSymmetricDifference([hit]) }
             } else {
                 editor.selection = hit.map { [$0] } ?? []

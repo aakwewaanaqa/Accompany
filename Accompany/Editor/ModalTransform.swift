@@ -48,7 +48,7 @@ struct ModalTransform: ViewModifier {
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
             .overlay { guides.allowsHitTesting(false) }
             .overlay(alignment: .bottomLeading) { status }
-            .onChange(of: Input.shared.press) { if let p = $1 { run(p.kind) } }
+            .onChange(of: Input.s.press) { if let p = $1 { run(p.kind) } }
     }
 
     // MARK: 開始、結束
@@ -61,14 +61,14 @@ struct ModalTransform: ViewModifier {
                         toParent: parentWorld.inverse, mouseStart: mouse)
         if let o = screen(origin) { s.lastAngle = atan2(mouse.y - o.y, mouse.x - o.x) }
         session = s
-        Editor.shared.modal = true
+        Editor.s.modal = true
     }
 
     private func end(confirmed: Bool) {
         guard let session else { return }
         if !confirmed { transform?.wrappedValue = session.start }
         self.session = nil
-        Editor.shared.modal = false
+        Editor.s.modal = false
     }
 
     // 再按同一個鍵就解除（Blender 是 Global → Local → 解除，我們沒有 Local）。

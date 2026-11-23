@@ -20,7 +20,7 @@ import simd
 //                      選到的錨點照舊。再按一次切回來
 //   W / A / D / Q / E  走選取（Pickwalk）：W 回到錨點、A / D 前一個／下一個錨點、Q / E 到 in / out；⇧ 加選。
 //                      按住 Space 時是飛行，不走
-// 選取是 Editor.shared.points，G 要動誰、畫哪個橘色都看它。新位置整批交給 onMove，寫回哪裡由呼叫的人決定。
+// 選取是 Editor.s.points，G 要動誰、畫哪個橘色都看它。新位置整批交給 onMove，寫回哪裡由呼叫的人決定。
 struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     var handle : H
     var camera : Camera
@@ -55,7 +55,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     @State private var mouse: CGPoint?    // 沒按著時的滑鼠，給 G 用
     @State private var size = CGSize.zero
 
-    private var editor : Editor { .shared }
+    private var editor : Editor { .s }
     private var enabled: Bool { editor.persona == .path }   // 不是 PathPersona 時什麼都不做，點擊照常給 Viewport
 
     func body(content: Content) -> some View {
@@ -85,7 +85,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                 }
             }
             .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
-            .onChange(of: Input.shared.press) { if let p = $1 { run(p.kind) } }
+            .onChange(of: Input.s.press) { if let p = $1 { run(p.kind) } }
     }
 
     // MARK: 點、拖、框
@@ -96,7 +96,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
             marquee = Marquee(from: p, to: p)
             return
         }
-        if Input.shared.shift {
+        if Input.s.shift {
             editor.points.formSymmetricDifference([id])
             guard editor.points.contains(id) else { return }   // ⇧ 點掉的不拖
         } else if !editor.points.contains(id) {
@@ -115,7 +115,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
         let rect = CGRect(x: min(m.from.x, m.to.x), y: min(m.from.y, m.to.y),
                           width: abs(m.to.x - m.from.x), height: abs(m.to.y - m.from.y))
         let inside = items.filter { screen($0.value).map(rect.contains) ?? false }.map(\.id)
-        if Input.shared.shift { editor.points.formUnion(inside) }
+        if Input.s.shift { editor.points.formUnion(inside) }
         else { editor.points = Set(inside) }
     }
 
@@ -152,7 +152,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     // MARK: G / S / R
 
     private func begin(_ mode: Mode) {
-        guard enabled, session == nil, !editor.points.isEmpty, !Input.shared.held.contains(.space), let mouse else { return }
+        guard enabled, session == nil, !editor.points.isEmpty, !Input.s.held.contains(.space), let mouse else { return }
         session = makeSession(mode, mouse)
         editor.modal = true
     }
@@ -258,7 +258,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
 
     // 選到的每個點各走一步。把手自己走不了的（前後、另一根把手），就從它的錨點走。走不動的留在原地。
     private func walk(_ dir: Walk, extend: Bool) {
-        guard enabled, session == nil, !Input.shared.held.contains(.space) else { return }
+        guard enabled, session == nil, !Input.s.held.contains(.space) else { return }
         let to = Set(editor.points.map { p in walks[p]?[dir] ?? walks[p]?[.up].flatMap { walks[$0]?[dir] } ?? p })
         if extend { editor.points.formUnion(to) } else { editor.points = to }
     }

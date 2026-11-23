@@ -8,7 +8,7 @@ import SwiftUI
 // Unity 的 Hierarchy 視窗：樹狀列出 Node，點選同步到 selection。⌘ / ⇧ 點擊多選是 List 內建的。
 struct SceneHierarchy: View {
     @Binding var nodes: [Node]
-    @Bindable private var editor = Editor.shared
+    @Bindable private var editor = Editor.s
 
     var body: some View {
         List(nodes, children: \.childNodes, selection: $editor.selection) { node in

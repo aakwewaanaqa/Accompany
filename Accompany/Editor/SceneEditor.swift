@@ -10,9 +10,10 @@ struct SceneEditor: View {
                              material: StyleMaterial(style: Style(strokeWidth: 1.5, fill: [1, 0.55, 0.7, 1].toCColor())))),
     ])
     // 以下是 Editor 自己的狀態，不屬於場景。
-    // selection、persona 這些在 Editor.shared（全域），這裡只剩這個視窗的版面。
+    // selection、persona 這些在 Editor.s（全域），這裡只剩這個視窗的版面。
     @State private var showInspector = true
-    @Bindable private var editor = Editor.shared
+    @Bindable private var editor = Editor.s
+    @State private var cursor = KeyboardCursorTool()
 
     var body: some View {
         let handles = handles   // 一次 body 只跑一次 sceneGUI
@@ -26,6 +27,7 @@ struct SceneEditor: View {
                                      items: handles.flatMap(\.items), lines: handles.flatMap(\.lines),
                                      walks: handles.reduce(into: [:]) { $0.merge($1.walks) { a, _ in a } },
                                      onMove: movePoints))
+                .overlay { KeyboardCursorTool.Overlay(tool: cursor) }
                 .modifier(modalTransform)
                 .modifier(FlyControls(camera: $scene.camera))
                 // Viewport 有焦點時 Tab 切工具，搶在系統把焦點移走之前。Inspector 裡打字的 Tab 不受影響。
@@ -33,7 +35,7 @@ struct SceneEditor: View {
                     editor.persona = editor.persona == .path ? .object : .path
                     return .handled
                 }
-                .ignoresSafeArea()
+                .onAppear { Router.s.register(cursor, for: [.object, .path]) }
         }
         .inspector(isPresented: $showInspector) {
             Form {
@@ -52,7 +54,7 @@ struct SceneEditor: View {
                 Label("物件", systemImage: "cursorarrow").tag(Persona.object)
                 Label("路徑", systemImage: "point.topleft.down.to.point.bottomright.curvepath").tag(Persona.path)
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .help("Tab 切換")
             Button {
                 showInspector.toggle()
