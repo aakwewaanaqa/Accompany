@@ -15,7 +15,9 @@ final class Editor {
     var persona = Persona.object
     var selection: Set<Node.ID> = [] {   // 兩個 persona 共用
         // 物件從 selection 拿掉，它的點也跟著從 PathPersona 的選取拿掉。
-        didSet { points = points.filter { selection.contains($0.node) } }
+        didSet {
+            points = points.filter { selection.contains($0.node) }
+        }
     }
     var points: Set<PointRef> = []      // PathPersona 選到的點，可以跨物件
     var modal = false                   // 正在 G / R：Input 才會把 X Y Z、Esc、Enter、左右鍵交出來

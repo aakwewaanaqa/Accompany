@@ -11,8 +11,9 @@
 
 import Foundation
 import simd
+
 typealias Vec3 = SIMD3<Double>
-typealias Vec2 = SIMD2<Double>
+
 extension Vec3 {
     func dot   (_ other: Vec3) -> Double { simd_dot(self, other) }
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
@@ -25,27 +26,7 @@ extension Vec3 {
     }
     func c4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
         CVec4<S>(raw: Vec4(self.x, self.y, self.z, w))
-    }
-}
-
-struct CVec3<S> {
-    var raw : Vec3
-    var x   : Double { self.raw.x }
-    var y   : Double { self.raw.y }
-    var z   : Double { self.raw.z }
-    
-    static func + (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
-        (a.raw + b.raw).c3()
-    }
-    static func += (a: inout CVec3<S>, b: CVec3<S>) -> Void {
-        a = (a.raw + b.raw).c3()
-    }
-    static func - (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
-        (a.raw - b.raw).c3()
-    }
-    static func * (a: CVec3<S>, b: Double) -> CVec3<S> {
-        (a.raw * b).c3()
-    }
+    }    
 }
 
 extension CVec3 where S == Space.NED {

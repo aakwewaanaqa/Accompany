@@ -55,8 +55,10 @@ struct Camera {
         view.transformPoint(p.raw).c3(Space.View.self)
     }
 
-    // View → 螢幕：透視除法，再把 y 翻成往下。點在相機後面時回傳 nil。
-    // 不用 near 擋：裁切後的端點剛好落在 near 上，浮點誤差會讓它被誤擋。near 交給 clip 處理。
+    /// View -> Screen # 注意是以螢幕中心為座標的點
+    ///
+    /// - Parameter v: v description
+    /// - Returns: 螢幕上的座標
     func project(_ v: CVec3<Space.View>) -> CGPoint? {
         let depth = -v.z
         guard depth > 0 else { return nil }

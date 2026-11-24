@@ -7,7 +7,7 @@ import SwiftUI
 
 // 選到 Node 時的 Inspector：名稱、Transform，再加上形狀自己的區塊。
 struct NodeInspector: View {
-    @Binding var node: Node
+    @Bindable var node: Node
 
     var body: some View {
         Section("物件") {
@@ -18,7 +18,7 @@ struct NodeInspector: View {
         }
         // 有掛 ShapeEditor 的形狀才有參數可調。
         if let shape = node.shape as? any ShapeEditor {
-            AnyView(shape.section(in: $node))
+            AnyView(shape.section(in: node))
         }
     }
 }

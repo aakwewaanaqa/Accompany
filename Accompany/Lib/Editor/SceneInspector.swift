@@ -7,7 +7,7 @@ import SwiftUI
 
 // 沒選東西時的 Inspector：整個場景的設定（像 Keynote 點空白處選到投影片）。
 struct SceneInspector: View {
-    @Binding var scene: CScene
+    @Bindable var scene: CScene
 
     var body: some View {
         Section("相機") {

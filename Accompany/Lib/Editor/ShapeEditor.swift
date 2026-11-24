@@ -23,10 +23,10 @@ extension ShapeEditor {
     mutating func sceneGUI(_ ctx: HandleContext) {}
 
     // node.shape 是 any SceneObject，這裡的 Self 已經是具體型別，才能做出 Binding<Self>。
-    func section(in node: Binding<Node>) -> some View {
+    func section(in node: Node) -> some View {
         let shape = Binding<Self>(
-            get: { node.wrappedValue.shape as! Self },
-            set: { node.wrappedValue.shape = $0 })
+            get: { node.shape as! Self },
+            set: { node.shape = $0 })
         return Section(title) { Self.fields(shape) }
     }
 }
