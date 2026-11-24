@@ -15,8 +15,8 @@ import simd
 struct PointHandle : Handle3 {
     typealias Value = Vec3
     
-    func draw(_ ctx: GraphicsContext, _ camera: Camera, _ value: Vec3, selected: Bool, facing: Vec3?) {
-        guard let p = screen(value, camera) else { return }
+    func draw(_ ctx: GraphicsContext, _ camera: Camera, _ size: CGSize, _ value: Vec3, selected: Bool, facing: Vec3?) {
+        guard let p = screen(value, camera)?.toCanvasPoint(size) else { return }
 
         var ctx = ctx
         ctx.translateBy(x: p.x, y: p.y)
@@ -51,7 +51,7 @@ struct PointHandle : Handle3 {
         }
     }
 
-    private func screen(_ p: Vec3, _ camera: Camera) -> CGPoint? {
+    private func screen(_ p: Vec3, _ camera: Camera) -> CVec2<Space.Projection>? {
         camera.project(camera.toView(p.c3(Space.World.self)))
     }
 
@@ -61,23 +61,21 @@ struct PointHandle : Handle3 {
         guard let facing, let p = screen(value, camera) else { return nil }
         let depth = max(-camera.toView(value.c3(Space.World.self)).z, 1e-3)
         guard let q = screen(value + simd_normalize(facing) * depth * 0.05, camera) else { return nil }
-        let d = CGPoint(x: q.x - p.x, y: q.y - p.y)
-        guard hypot(d.x, d.y) > 0.5 else { return nil }
+        let d = q - p
+        guard d.raw.length > 0.5 else { return nil }
         return atan2(d.y, d.x)
     }
     
-    func distance(_ mouse: CGPoint, _ camera: Camera, _ value: Vec3) -> Double {
-        guard let p = camera.project(camera.toView(value.c3(Space.World.self)))
-              else { return .infinity }        // 在相機後面 = 永遠點不到
-
-        return hypot(mouse.x - p.x, mouse.y - p.y)
+    func distance(_ mouse: CVec2<Space.Projection>, _ camera: Camera, _ value: Vec3) -> Double {
+        guard let p = screen(value, camera) else { return .infinity }   // 在相機後面 = 永遠點不到
+        return (mouse - p).raw.length
     }
     
     // 鎖軸的方式跟 ModalTransform 一樣，只是軸直接用 World 的（點本來就是 World 位置）。
     //   自由：平面面向相機（Unity 的 FreeMoveHandle）
     //   排除 i 軸：平面的法線就是 i 軸
     //   鎖 i 軸：挑一個包含 i 軸、又最面向相機的平面，打到之後只留 i 軸的分量
-    func drag(_ start: Vec3, from: CGPoint, to: CGPoint, _ camera: Camera, _ constraint: AxisConstraint) -> Vec3? {
+    func drag(_ start: Vec3, from: CVec2<Space.Projection>, to: CVec2<Space.Projection>, _ camera: Camera, _ constraint: AxisConstraint) -> Vec3? {
         let forward = camera.forward.raw
         let normal: Vec3
         switch constraint {

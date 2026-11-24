@@ -66,9 +66,9 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                 .onChanged { g in
                     if !pressed {
                         pressed = true
-                        press(centered(g.startLocation))
+                        press(g.startLocation)
                     }
-                    let p = centered(g.location)
+                    let p = g.location
                     if let s = session, case .drag(let hot) = s.mode { drag(s, hot, to: p) }
                     marquee?.to = p
                 }
@@ -80,7 +80,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                 })
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
-                    mouse = centered(p)
+                    mouse = p
                     if session?.isModal == true { update() }
                 }
             }
@@ -107,7 +107,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
 
     // 手上那個照 handle 的規則拖，其他選到的點跟著平移一樣的量。
     private func drag(_ s: Session, _ hot: PointRef, to p: CGPoint) {
-        guard let a = s.start[hot], let b = handle.drag(a, from: s.mouse, to: p, camera, .free) else { return }
+        guard let a = s.start[hot], let b = handle.drag(a, from: s.mouse.toProjection(size), to: p.toProjection(size), camera, .free) else { return }
         onMove(s.start.mapValues { $0 + (b - a) })
     }
 
@@ -121,7 +121,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
 
     // 好幾個疊在一起時挑最近的，跟 Unity 的 nearestControl 一樣。
     private func pick(_ mouse: CGPoint) -> PointRef? {
-        items.map { ($0.id, handle.distance(mouse, camera, $0.value)) }
+        items.map { ($0.id, handle.distance(mouse.toProjection(size), camera, $0.value)) }
             .filter { $0.1 <= hitRadius }
             .min { $0.1 < $1.1 }?.0
     }
@@ -201,7 +201,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
         case .drag: return
         // 把中心當成 handle 拖，拖出來的位移套到每個點。
         case .grab:
-            guard let c = handle.drag(s.center, from: s.mouse, to: mouse, camera, s.constraint) else { return }
+            guard let c = handle.drag(s.center, from: s.mouse.toProjection(size), to: mouse.toProjection(size), camera, s.constraint) else { return }
             onMove(s.start.mapValues { $0 + (c - s.center) })
         // 滑鼠離中心的距離 / 開始時的距離 = 倍率（Blender 一樣）。鎖軸只縮那一軸，排除就是那一軸不縮。
         case .scale:
@@ -267,7 +267,6 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
 
     private var canvas: some View {
         Canvas { ctx, size in
-            ctx.translateBy(x: size.width / 2, y: size.height / 2)
             for (a, b) in lines {
                 guard let pa = screen(a), let pb = screen(b) else { continue }   // 有一端在相機後面就先不畫
                 var line = Path()
@@ -276,7 +275,7 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
                 ctx.stroke(line, with: .color(.black.opacity(0.5)), lineWidth: 2.5)
                 ctx.stroke(line, with: .color(.white), lineWidth: 1)
             }
-            for item in items { handle.draw(ctx, camera, item.value, selected: editor.points.contains(item.id), facing: item.facing) }
+            for item in items { handle.draw(ctx, camera, size, item.value, selected: editor.points.contains(item.id), facing: item.facing) }
             if let m = marquee {
                 let rect = Path(CGRect(x: min(m.from.x, m.to.x), y: min(m.from.y, m.to.y),
                                        width: abs(m.to.x - m.from.x), height: abs(m.to.y - m.from.y)))
@@ -320,11 +319,6 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     private static var colors: [Color] { [.red, .green, .blue] }
 
     private func screen(_ p: Vec3) -> CGPoint? {
-        camera.project(camera.toView(p.c3(Space.World.self)))
-    }
-
-    // 左上角原點 → 畫面中心原點，跟 camera.project 同一套。
-    private func centered(_ p: CGPoint) -> CGPoint {
-        CGPoint(x: p.x - size.width / 2, y: p.y - size.height / 2)
+        camera.project(camera.toView(p.c3(Space.World.self)))?.toCanvasPoint(size)
     }
 }

@@ -6,6 +6,7 @@
 //
 
 import simd
+
 typealias Vec4 = simd_double4
 extension Vec4 {
     func dot   (_ other: Vec4) -> Double { return simd_dot(self, other) }
@@ -18,24 +19,6 @@ extension Vec4 {
     }
     func toCVec4<S>(_ space: S.Type = S.self) -> CVec4<S> {
         CVec4<S>(raw: self)
-    }
-}
-
-struct CVec4<S> {
-    var raw : Vec4
-    var x   : Double { self.raw.x }
-    var y   : Double { self.raw.y }
-    var z   : Double { self.raw.z }
-    var w   : Double { self.raw.w }
-    
-    static func + (a: CVec4<S>, b: CVec4<S>) -> CVec4<S> {
-        (a.raw + b.raw).toCVec4()
-    }
-    static func - (a: CVec4<S>, b: CVec4<S>) -> CVec4<S> {
-        (a.raw - b.raw).toCVec4()
-    }
-    static func * (a: CVec4<S>, b: Double) -> CVec4<S> {
-        (a.raw * b).toCVec4()
     }
 }
 

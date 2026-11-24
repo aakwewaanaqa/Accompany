@@ -1,0 +1,47 @@
+//
+//  CVec4.swift
+//  Accompany
+//
+//  Created by 鄭小馬 on 2026/11/24.
+//
+
+
+import simd
+
+struct CVec4<S> {
+    var raw : Vec4
+    var x   : Double { self.raw.x }
+    var y   : Double { self.raw.y }
+    var z   : Double { self.raw.z }
+    var w   : Double { self.raw.w }
+    
+    static func + (a: CVec4<S>, b: CVec4<S>) -> CVec4<S> {
+        (a.raw + b.raw).toCVec4()
+    }
+    static func - (a: CVec4<S>, b: CVec4<S>) -> CVec4<S> {
+        (a.raw - b.raw).toCVec4()
+    }
+    static func * (a: CVec4<S>, b: Double) -> CVec4<S> {
+        (a.raw * b).toCVec4()
+    }
+    static func / (a: CVec4<S>, b: Double) -> CVec4<S> {
+        (a.raw / b).toCVec4()
+    }
+    
+    static func += (a: inout CVec4<S>, b: CVec4<S>) -> Void {
+        a = (a.raw + b.raw).toCVec4()
+    }
+    static func -= (a: inout CVec4<S>, b: CVec4<S>) -> Void {
+        a = (a.raw - b.raw).toCVec4()
+    }
+    static func *= (a: inout CVec4<S>, b: Double) -> Void {
+        a = (a.raw * b).toCVec4()
+    }
+    static func /= (a: inout CVec4<S>, b: Double) -> Void {
+        a = (a.raw / b).toCVec4()
+    }
+    
+    static func • (a: CVec4<S>, b: CVec4<S>) -> Double {
+        dot(a.raw, b.raw)
+    }
+}

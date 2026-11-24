@@ -10,12 +10,12 @@ import simd
 
 struct Camera {
     // 預設從右前上方斜看原點：pos = −forward × distance。
-    var yaw     : Degree = 315    // = -45°，往左轉 45°
-    var pitch   : Degree = -180 / 6
-    var pos     : CVec3<Space.World> = [122.5, 100, 122.5].toCVec3()
-    var distance: Double = 200
-    var focal   : Double = 1000
-    var near    : Double = 1      // 比這個還近的點不畫，避免除以接近 0 的深度
+    var yaw      : Degree = 315    // = -45°，往左轉 45°
+    var pitch    : Degree = -180 / 6
+    var pos      : CVec3<Space.World> = [122.5, 100, 122.5].toCVec3()
+    var distance : Double = 200
+    var focal    : Double = 1000
+    var near     : Double = 1      // 比這個還近的點不畫，避免除以接近 0 的深度
     
     // yaw 為正往右轉、pitch 為正抬頭（NED 的直覺），結果轉成 World 坐標。
     var forward : CVec3<Space.World> {
@@ -59,14 +59,14 @@ struct Camera {
     ///
     /// - Parameter v: v description
     /// - Returns: 螢幕上的座標
-    func project(_ v: CVec3<Space.View>) -> CGPoint? {
+    func project(_ v: CVec3<Space.View>) -> CVec2<Space.Projection>? {
         let depth = -v.z
         guard depth > 0 else { return nil }
-        return CGPoint(x: focal * v.x / depth, y: -focal * v.y / depth)
+        return Vec2(x: focal * v.x / depth, y: -focal * v.y / depth).c2()
     }
 
     // project 反過來：螢幕上的點 → 從相機射出去的 World 射線，View space 的 (x, −y, −focal)。
-    func ray(_ p: CGPoint) -> Ray {
+    func ray(_ p: CVec2<Space.Projection>) -> Ray {
         Ray(origin: pos.raw,
             direction: forward.raw + right.raw * (p.x / focal) - up.raw * (p.y / focal))
     }

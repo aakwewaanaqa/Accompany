@@ -1,0 +1,61 @@
+//
+//  CVec2.swift
+//  Accompany
+//
+//  Created by 鄭小馬 on 2026/11/24.
+//
+
+import Foundation
+import simd
+
+struct CVec2<S> {
+    var raw : Vec2
+    var x   : Double { self.raw.x }
+    var y   : Double { self.raw.y }
+    
+    static func + (a: CVec2<S>, b: CVec2<S>) -> CVec2<S> {
+        (a.raw + b.raw).c2()
+    }
+    static func - (a: CVec2<S>, b: CVec2<S>) -> CVec2<S> {
+        (a.raw - b.raw).c2()
+    }
+    static func * (a: CVec2<S>, b: Double) -> CVec2<S> {
+        (a.raw * b).c2()
+    }
+    static func / (a: CVec2<S>, b: Double) -> CVec2<S> {
+        (a.raw / b).c2()
+    }
+
+    static func += (a: inout CVec2<S>, b: CVec2<S>) -> Void {
+        a = (a.raw + b.raw).c2()
+    }
+    static func -= (a: inout CVec2<S>, b: CVec2<S>) -> Void {
+        a = (a.raw - b.raw).c2()
+    }
+    static func *= (a: inout CVec2<S>, b: Double) -> Void {
+        a = (a.raw * b).c2()
+    }
+    static func /= (a: inout CVec2<S>, b: Double) -> Void {
+        a = (a.raw / b).c2()
+    }
+    
+    static func • (a: CVec2<S>, b: CVec2<S>) -> Double {
+        dot(a.raw, b.raw)
+    }
+    static func × (a: CVec2<S>, b: CVec2<S>) -> CVec3<S> {
+        cross(a.raw.xyz(0), b.raw.xyz(0)).c3()
+    }
+}
+
+// Projection 是畫面中心為原點、Canvas 是左上角為原點：跟 camera 打交道用前者，畫圖、滑鼠用後者。
+extension CVec2 where S == Space.Projection {
+    func toCanvasPoint(_ size: CGSize) -> CGPoint {
+        CGPoint(x: self.x + size.width / 2, y: self.y + size.height / 2)
+    }
+}
+
+extension CGPoint {
+    func toProjection(_ size: CGSize) -> CVec2<Space.Projection> {
+        Vec2(x - size.width / 2, y - size.height / 2).c2()
+    }
+}

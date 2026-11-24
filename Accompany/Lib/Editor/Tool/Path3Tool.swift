@@ -38,7 +38,6 @@ final class Path3Tool : Tool, Reciever<ObjectSelection<Node>> {
         var body: some View {
             if let node = tool.node, let obj = node.shape as? Path3Obj {
                 Canvas { ctx, size in
-                    ctx.translateBy(x: size.width / 2, y: size.height / 2)
                     for p in obj.paths {
                         for c in p.contours {
                             for a in c.anchors {
@@ -47,6 +46,7 @@ final class Path3Tool : Tool, Reciever<ObjectSelection<Node>> {
                                     |> node.world.transformPoint
                                     |> cam.toView
                                     |> cam.project
+                                    |> { $0?.toCanvasPoint(size) }
                                 {
                                     let p = Path { p in
                                         p.move(to: handlePos + CGPoint(x: 0, y: 5))

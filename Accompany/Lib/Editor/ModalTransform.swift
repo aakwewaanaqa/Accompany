@@ -31,7 +31,7 @@ struct ModalTransform: ViewModifier {
     }
 
     @State private var session: Session?
-    @State private var mouse: CGPoint?   // Canvas 中心為原點，跟 camera.project 同一套
+    @State private var mouse: CGPoint?   // Canvas 座標，跟 camera 打交道前才 toProjection
     @State private var size = CGSize.zero
 
     private static let colors: [Color] = [.red, .green, .blue]
@@ -41,7 +41,7 @@ struct ModalTransform: ViewModifier {
         content
             .onContinuousHover { phase in
                 if case .active(let p) = phase {
-                    mouse = CGPoint(x: p.x - size.width / 2, y: p.y - size.height / 2)
+                    mouse = p
                     update()
                 }
             }
@@ -148,14 +148,9 @@ struct ModalTransform: ViewModifier {
         return m
     }
 
-    // project 的反過來：螢幕上的點 → World 的方向（View space 的 (x, −y, −focal) 換成 World）。
-    private func ray(_ p: CGPoint) -> Vec3 {
-        camera.forward.raw + camera.right.raw * (p.x / camera.focal) - camera.up.raw * (p.y / camera.focal)
-    }
-
     // 射線 o + t·d 跟「穿過 p0、法線 n」的平面的交點；平行或打在相機後面就是 nil。
     private func hit(_ p: CGPoint, _ p0: Vec3, _ n: Vec3) -> Vec3? {
-        let o = camera.pos.raw, d = ray(p)
+        let o = camera.pos.raw, d = camera.ray(p.toProjection(size)).direction
         let denom = d.dot(n)
         guard abs(denom) > 1e-9 else { return nil }
         let t = (p0 - o).dot(n) / denom
@@ -176,7 +171,7 @@ struct ModalTransform: ViewModifier {
 
     private func screen(_ p: Vec3) -> CGPoint? {
         let v = camera.toView(p.c3(Space.World.self))
-        return -v.z > camera.near ? camera.project(v) : nil
+        return -v.z > camera.near ? camera.project(v)?.toCanvasPoint(size) : nil
     }
 
     // MARK: 畫面提示
@@ -185,7 +180,6 @@ struct ModalTransform: ViewModifier {
     private var guides: some View {
         Canvas { ctx, size in
             guard let s = session, let o = screen(s.origin) else { return }
-            ctx.translateBy(x: size.width / 2, y: size.height / 2)
             let axes: [Int]
             switch s.constraint {
             case .free: axes = []

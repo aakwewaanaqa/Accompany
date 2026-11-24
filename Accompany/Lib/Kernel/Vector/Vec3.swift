@@ -13,7 +13,6 @@ import Foundation
 import simd
 
 typealias Vec3 = SIMD3<Double>
-
 extension Vec3 {
     func dot   (_ other: Vec3) -> Double { simd_dot(self, other) }
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
@@ -27,19 +26,6 @@ extension Vec3 {
     func c4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
         CVec4<S>(raw: Vec4(self.x, self.y, self.z, w))
     }    
-}
-
-extension CVec3 where S == Space.NED {
-    // ① yaw 為正往右轉、pitch 為正抬頭
-    static func forward(yaw: Degree, pitch: Degree) -> CVec3<Space.NED> {
-        [pitch.fCos() * yaw.fCos(), pitch.fCos() * yaw.fSin(), -pitch.fSin()].toCVec3(Space.NED.self)
-    }
-
-    // ② 只做軸的對應：x = E, y = −D, z = −N
-    var toGL: CVec3<Space.World> {
-        let (n, e, d) = (raw.x, raw.y, raw.z)
-        return [e, -d, -n].toCVec3(Space.World.self)
-    }
 }
 
 extension Array<Double> {

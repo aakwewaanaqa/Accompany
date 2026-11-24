@@ -23,7 +23,6 @@ struct Viewport : View {
     var body: some View {
         Canvas { ctx, size in
             drawSky(in: ctx, size: size)
-            ctx.translateBy(x: size.width / 2, y: size.height / 2)
 
             for line in grid.lines {
                 draw(line, in: ctx)
@@ -56,7 +55,7 @@ struct Viewport : View {
         // ⇧ 點擊：加選 / 取消那一個，跟 Illustrator 一樣。
         .gesture(SpatialTapGesture().onEnded { tap in
             guard editor.persona == .object else { return }   // PathPersona 時 Viewport 只選點，不碰物件
-            let p = CGPoint(x: tap.location.x - size.width / 2, y: tap.location.y - size.height / 2)
+            let p = tap.location
             // 線畫在最上面，所以先找線：線本身太細，加粗成 8pt 的帶子再判斷點在不在裡面。
             let hit = strokes().first { $0.fill.contains(p) || $0.path.strokedPath(StrokeStyle(lineWidth: 8)).contains(p) }?.id
                 ?? shapes().reversed().first { $0.path.contains(p) }?.id
@@ -98,14 +97,14 @@ struct Viewport : View {
             var path = Path(), fill = Path()
             for line in shape.paths.flatMap({ $0.polylines(isFlat: isFlat) }) {
                 let view = line.map(toView)
-                let poly = clipNear(view).compactMap(camera.project)
+                let poly = clipNear(view).compactMap(screen)
                 if poly.count >= 3 {
                     fill.addLines(poly)
                     fill.closeSubpath()
                 }
                 for (a, b) in zip(view, view.dropFirst()) {
                     guard let (va, vb) = clipNear(a, b),
-                          let pa = camera.project(va), let pb = camera.project(vb) else { continue }
+                          let pa = screen(va), let pb = screen(vb) else { continue }
                     if path.currentPoint != pa { path.move(to: pa) }
                     path.addLine(to: pb)
                 }
@@ -118,11 +117,11 @@ struct Viewport : View {
     // 只看控制點不夠：p0 = p3 的花瓣，弦長是 0，但曲線明明很胖。有點跑到相機後面就繼續切。
     private func flat(_ p0: Vec3, _ c1: Vec3, _ c2: Vec3, _ p3: Vec3,
                       _ toView: (Vec3) -> CVec3<Space.View>, _ tolerance: Double) -> Bool {
-        guard let a = camera.project(toView(p0)), let b = camera.project(toView(p3)) else { return false }
+        guard let a = screen(toView(p0)), let b = screen(toView(p3)) else { return false }
         for t in [0.25, 0.5, 0.75] {
             let u = 1 - t
             let q = p0 * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + p3 * (t * t * t)
-            guard let s = camera.project(toView(q)), distance(s, a, b) <= tolerance else { return false }
+            guard let s = screen(toView(q)), distance(s, a, b) <= tolerance else { return false }
         }
         return true
     }
@@ -155,13 +154,17 @@ struct Viewport : View {
     // 先在 View space 裁到 near plane，再投影。只裁 near：左右上下 Canvas 自己會裁，遠的也不會出錯。
     private func draw(_ line: LineSegment, in ctx: GraphicsContext) {
         guard let (va, vb) = clipNear(camera.toView(line.a), camera.toView(line.b)),
-              let a = camera.project(va),
-              let b = camera.project(vb)
+              let a = screen(va),
+              let b = screen(vb)
         else { return }
         var path = Path()
         path.move(to: a)
         path.addLine(to: b)
         ctx.stroke(path, with: .color(line.color), lineWidth: line.width)
+    }
+
+    private func screen(_ v: CVec3<Space.View>) -> CGPoint? {
+        camera.project(v)?.toCanvasPoint(size)
     }
 
     // 法線背對相機就是背面，跟 Unity 的 Cull Back 一樣。
@@ -208,9 +211,9 @@ struct Viewport : View {
                 p = q
             }
             let view = clipNear(loop.map(camera.toView))
-            let screen = view.compactMap(camera.project)
-            guard screen.count >= 3, screen.count == view.count else { continue }
-            path.addLines(screen)
+            let poly = view.compactMap(screen)
+            guard poly.count >= 3, poly.count == view.count else { continue }
+            path.addLines(poly)
             path.closeSubpath()
             depths += view.map { -$0.z }
         }
