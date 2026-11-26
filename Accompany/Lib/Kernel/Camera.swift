@@ -59,10 +59,16 @@ struct Camera {
     ///
     /// - Parameter v: v description
     /// - Returns: 螢幕上的座標
-    func project(_ v: CVec3<Space.View>) -> CVec2<Space.Projection>? {
+    func toProjection(_ v: CVec3<Space.View>) -> CVec2<Space.Projection>? {
         let depth = -v.z
         guard depth > 0 else { return nil }
         return Vec2(x: focal * v.x / depth, y: -focal * v.y / depth).c2()
+    }
+
+    // World → 畫布像素，toView → project → toCanvasPoint 一次走完。比 near 還近的點不畫。
+    func toCanvasCG(_ p: CVec3<Space.World>, _ size: CGSize) -> CGPoint? {
+        let v = toView(p)
+        return -v.z > near ? toProjection(v)?.toCanvas(size).toCG() : nil
     }
 
     // project 反過來：螢幕上的點 → 從相機射出去的 World 射線，View space 的 (x, −y, −focal)。

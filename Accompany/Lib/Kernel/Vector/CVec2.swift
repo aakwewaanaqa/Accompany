@@ -49,8 +49,14 @@ struct CVec2<S> {
 
 // Projection 是畫面中心為原點、Canvas 是左上角為原點：跟 camera 打交道用前者，畫圖、滑鼠用後者。
 extension CVec2 where S == Space.Projection {
-    func toCanvasPoint(_ size: CGSize) -> CGPoint {
-        CGPoint(x: self.x + size.width / 2, y: self.y + size.height / 2)
+    func toCanvas(_ size: CGSize) -> CVec2<Space.Canvas> {
+        Vec2(x: self.x + size.width / 2, y: self.y + size.height / 2).c2()
+    }
+}
+
+extension CVec2 where S == Space.Canvas {
+    func toCG() -> CGPoint {
+        CGPoint(x: self.x, y: self.y)
     }
 }
 

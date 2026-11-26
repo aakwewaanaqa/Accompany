@@ -12,4 +12,5 @@ enum Space {
     enum World      {}   // RealityKit 慣例
     enum View       {}
     enum Projection {}
+    enum Canvas     {}
 }

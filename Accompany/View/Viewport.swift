@@ -164,7 +164,7 @@ struct Viewport : View {
     }
 
     private func screen(_ v: CVec3<Space.View>) -> CGPoint? {
-        camera.project(v)?.toCanvasPoint(size)
+        camera.toProjection(v)?.toCanvas(size).toCG()
     }
 
     // 法線背對相機就是背面，跟 Unity 的 Cull Back 一樣。

@@ -5,8 +5,12 @@
 //  Created by 鄭小馬 on 2026/11/23.
 //
 
-import SwiftUI
+struct NodeSelection {
+    var selection: [Node]
+}
 
-struct ObjectSelection<T> {
-    var selection: [T]
+@MainActor
+extension NodeSelection : Signal {
+    @MainActor protocol Receiver { func on(_ s: NodeSelection) }
+    func deliver(to t: any Tool) { (t as? Receiver)?.on(self) }
 }

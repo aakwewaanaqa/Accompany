@@ -60,3 +60,12 @@ extension CVec3 where S == Space.NED {
         return [e, -d, -n].toCVec3(Space.World.self)
     }
 }
+
+extension CVec3 where S == Space.Model {
+    func toCanvas(_ param: ModelToCanvasParam) -> CVec2<Space.Canvas>? {
+        let a = param.mtrx.transformPoint(self)
+        guard let b = param.cam.toProjection(a) else { return nil }
+        let c = b.toCanvas(param.canvasSize)
+        return c
+    }
+}

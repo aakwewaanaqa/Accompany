@@ -31,36 +31,7 @@ final class KeyboardCursorTool : Tool {
     ]
 
     func handle(_ e: Input.Kind, isRepeat: Bool) -> Bool {
-        guard case .key(let key, let shift) = e else {
-            if e == .key(.enter, shift: false) {
-                Router.s.broadcast(Click(point: CGPoint()))
-                return true
-            }
-            return false
-        }
         return false
-
-//        if e == .key(.grave, shift: false) {   // ` 開關；按住不放不算
-//            if !isRepeat { activated.toggle() }
-//            return true
-//        }
-//        guard activated, case .key(let key, let shift) = e else { return false }
-//
-//        if let d = Self.moveKeys[key] {
-//            let step = shift ? 0.02 : 0.002   // Shift 大步，跟 Figma 一樣
-//            at = CGPoint(x: min(max(at.x + d.x * step, 0), 1),
-//                         y: min(max(at.y + d.y * step, 0), 1))
-//            return true
-//        }
-//
-//        if let row = Self.rows.firstIndex(where: { $0.contains(key) }),
-//           let col = Self.rows[row].firstIndex(of: key) {
-//            at = CGPoint(x: Double(col) / 9, y: Double(row + (shift ? 4 : 0)) / 7)
-//            return true
-//        }
-//
-//        activated = false   // 格子外的鍵：關掉，照常往下傳
-//        return false
     }
 
     struct Overlay : View {

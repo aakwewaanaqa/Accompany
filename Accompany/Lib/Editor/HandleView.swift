@@ -319,6 +319,6 @@ struct HandleView<H: Handle3>: ViewModifier where H.Value == Vec3 {
     private static var colors: [Color] { [.red, .green, .blue] }
 
     private func screen(_ p: Vec3) -> CGPoint? {
-        camera.project(camera.toView(p.c3(Space.World.self)))?.toCanvasPoint(size)
+        camera.toCanvasCG(p.c3(Space.World.self), size)
     }
 }

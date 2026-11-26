@@ -27,7 +27,7 @@ struct SceneEditor: View {
                                      walks: handles.reduce(into: [:]) { $0.merge($1.walks) { a, _ in a } },
                                      onMove: movePoints))
                 .overlay { KeyboardCursorTool.Overlay(tool: Router.s.cursor) }
-                .overlay { Path3Tool.Overlay(tool: Router.s.path3, cam: scene.camera) }
+                .overlay { Path3Tool.Overlay() }
                 .modifier(modalTransform)
                 .modifier(FlyControls(camera: Bindable(scene).camera))
                 // Viewport 有焦點時 Tab 切工具，搶在系統把焦點移走之前。Inspector 裡打字的 Tab 不受影響。
@@ -38,7 +38,7 @@ struct SceneEditor: View {
                 .onAppear { Router.s.scene = scene }
                 // 選取變了就廣播，想知道的 tool 實作 Reciever<ObjectSelection<Node>>。
                 .onChange(of: editor.selection) { _, sel in
-                    Router.s.broadcast(ObjectSelection(selection: sel.compactMap(scene.nodes.find)))
+                    Router.s.broadcast(NodeSelection(selection: sel.compactMap(scene.nodes.find)))
                 }
         }
         .inspector(isPresented: $showInspector) {

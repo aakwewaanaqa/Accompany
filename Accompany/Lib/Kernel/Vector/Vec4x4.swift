@@ -49,23 +49,34 @@ extension Vec4x4 {
     func toCVec4x4<From, To>(_ from: From.Type = From.self, _ to: To.Type = To.self) -> CVec4x4<From, To> {
         CVec4x4<From, To>(raw: self)
     }
+    
+    static func <* (lhs: Vec4x4, rhs: Vec4x4) -> Vec4x4 {
+        lhs * rhs
+    }
+
+    static func </ (lhs: Vec4x4, rhs: Vec4x4) -> Vec4x4 {
+        lhs.inverse * rhs
+    }
 }
 
 // 把 From 空間的點換到 To 空間。
 // 乘法從右往左做：右邊的 To 要接上左邊的 From，<From, To> * <A, From> = <A, To>。
 struct CVec4x4<From, To> {
-    var raw : Vec4x4 = Vec4x4()
+    var raw : Vec4x4 = matrix_identity_double4x4
 
-    // A 是右邊那塊的起點，self 不知道，要讓編譯器從參數推。
-    static func * <A>(a: CVec4x4<From, To>, b: CVec4x4<A, From>) -> CVec4x4<A, To> {
-        CVec4x4<A, To>(raw: a.raw * b.raw)
+    static func <* <A>(a: CVec4x4<From, To>, b: CVec4x4<A, From>) -> CVec4x4<A, To> {
+        CVec4x4<A, To>(raw: a.raw <* b.raw)
     }
 
+    static func </ <A>(a: CVec4x4<From, To>, b: CVec4x4<A, To>) -> CVec4x4<A, From> {
+        a.inverse <* b
+    }
+    
     func transformPoint(_ p: CVec3<From>) -> CVec3<To> {
         raw.transformPoint(p.raw).c3(To.self)
     }
-    func transformDirection(_ p: CVec3<From>) -> CVec3<To> {
-        raw.transformDirection(p.raw).c3(To.self)
+    func transformDirection(_ v: CVec3<From>) -> CVec3<To> {
+        raw.transformDirection(v.raw).c3(To.self)
     }
     
     // 反矩陣：方向也跟著反過來，<Model, World> 的反是 <World, Model>。

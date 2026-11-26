@@ -170,8 +170,7 @@ struct ModalTransform: ViewModifier {
     }
 
     private func screen(_ p: Vec3) -> CGPoint? {
-        let v = camera.toView(p.c3(Space.World.self))
-        return -v.z > camera.near ? camera.project(v)?.toCanvasPoint(size) : nil
+        camera.toCanvasCG(p.c3(Space.World.self), size)
     }
 
     // MARK: 畫面提示

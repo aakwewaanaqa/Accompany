@@ -12,3 +12,11 @@ precedencegroup PipePrecedence {
 infix operator |>: PipePrecedence
 
 func |> <A, B>(a: A, f: (A) -> B) -> B { f(a) }
+
+infix operator |>?: PipePrecedence
+
+func |>? <A, B>(a: A?, f: (A) -> B?) -> B? { a.flatMap(f) }
+
+infix operator |>!?: PipePrecedence
+
+func |>!? <A, B>(a: A?, f: (A) -> B?) -> B? { guard let real = a else { return nil }; return f(real) }

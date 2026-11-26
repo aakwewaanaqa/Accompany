@@ -16,7 +16,7 @@ struct PointHandle : Handle3 {
     typealias Value = Vec3
     
     func draw(_ ctx: GraphicsContext, _ camera: Camera, _ size: CGSize, _ value: Vec3, selected: Bool, facing: Vec3?) {
-        guard let p = screen(value, camera)?.toCanvasPoint(size) else { return }
+        guard let p = screen(value, camera)?.toCanvas(size) else { return }
 
         var ctx = ctx
         ctx.translateBy(x: p.x, y: p.y)
@@ -52,7 +52,7 @@ struct PointHandle : Handle3 {
     }
 
     private func screen(_ p: Vec3, _ camera: Camera) -> CVec2<Space.Projection>? {
-        camera.project(camera.toView(p.c3(Space.World.self)))
+        camera.toProjection(camera.toView(p.c3(Space.World.self)))
     }
 
     // facing 投影到螢幕上的角度。往前跨一小步再投影，跨多遠看離相機多遠，免得近大遠小差太多。

@@ -12,6 +12,7 @@ import simd
 // 兩根把手共線時光看點算不出平面（欠定），rot 就是那份幾何給不出來、要記住的資訊。
 struct Anchor: Identifiable {
     let id = UUID()      // 身分，插入點之後選取也不會指歪
+    
     var origin: Vec3
     // 平面座標只有 Anchor 自己懂，外面拿不到，就不會拿去當成別的空間用。
     // 要讀寫把手走 inPoint / outPoint / setHandles，都是相對同一個空間的 3D 點。
@@ -71,10 +72,7 @@ struct Anchor: Identifiable {
 
 // 一條連續的線：一串錨點，頭尾接不接起來。
 // 封閉時第一個點的 in、最後一個點的 out 才有用；只有一個點的封閉線就是一片花瓣。
-struct Contour {
-    var anchors: [Anchor]
-    var closed = false
-}
+
 
 extension Contour {
     // a 到 b 這一段：兩邊都沒把手就是直線，有一邊有就是 cubic，沒有的那邊控制點落在錨點上。
