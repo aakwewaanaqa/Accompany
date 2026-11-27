@@ -21,14 +21,17 @@ extension [Double] {
 
 struct HueCrown {
     static let white = [1, 1, 1, 1].toCColor()
+    static let red   = [1, 0, 0, 1].toCColor()
+    static let green = [0, 1, 0, 1].toCColor()
+    static let blue  = [0, 0, 1, 1].toCColor()
     static let black = [0, 0, 0, 1].toCColor()
     
     static let list = [
-        [1, 0, 0].toCColor(),
+        red,
         [1, 1, 0].toCColor(),
-        [0, 1, 0].toCColor(),
+        green,
         [0, 1, 1].toCColor(),
-        [0, 0, 1].toCColor(),
+        blue,
         [1, 0, 1].toCColor(),
     ]
 

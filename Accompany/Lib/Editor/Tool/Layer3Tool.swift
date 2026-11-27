@@ -10,12 +10,8 @@ import SwiftUI
 /// A 3D Layer window for drawing its like a `Hierarchy` in Unity
 @Observable
 final class Layer3Tool : Tool {
-    var stage: Stage
-    
-    init(scene: Stage) {
-        self.stage = scene
-    }
-    
+    var stage: Stage { Repo.s.stage }
+        
     func handle(_ e: Input.Kind, isRepeat: Bool) -> Bool {
         return false
     }

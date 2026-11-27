@@ -8,6 +8,6 @@
 import SwiftUI
 
 protocol StageNodeShape {
-    var  style : ShapeStyle { get set }
+    var  style : CShapeStyle { get set }
     func render (_ mtcp: ModelToCanvasParam, _ rp: RenderParam) -> Bool
 }

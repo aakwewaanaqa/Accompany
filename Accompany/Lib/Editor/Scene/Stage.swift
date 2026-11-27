@@ -19,38 +19,57 @@ struct Stage {
     func first (id: UUID) -> StageNode? {
         nodes.first(where: { $0.id == id })
     }
-    
+}
+
+extension Stage {
+    func draw(_ ctx: GraphicsContext, _ size: CGSize) {
+        [
+            StageNode(name: "x", shape: ShapeLine(a: [0, 0, 0], b: [100,   0,   0], .redLine())),
+            StageNode(name: "y", shape: ShapeLine(a: [0, 0, 0], b: [  0, 100,   0], .greenLine())),
+            StageNode(name: "z", shape: ShapeLine(a: [0, 0, 0], b: [  0,   0, 100], .blueLine())),
+        ].forEach({ node in
+            guard let shape = node.shape else { return }
+            let mtcp = ModelToCanvasParam(mtrx: node.mtrx(stage: self),
+                                          cam: renderingCamera, canvasSize: size)
+            _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
+        })
+        
+        for node in nodes {
+            guard let shape = node.shape else { continue }
+            let mtcp = ModelToCanvasParam(mtrx: node.mtrx(stage: self),
+                                          cam: renderingCamera, canvasSize: size)
+            _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
+        }
+    }
+}
+
+extension Stage {
     struct Window : View {
         var stage : Stage { Repo.s.stage }
-        
+
         var body: some View {
-            NavigationSplitView {
-                VStack(alignment: .leading) {
-                    HStack {
-                        Button {
-                            
-                        } label: {
-                            Label("add", systemImage: "plus")
-                        }
+            let _ = Repo.s.dirtiness   // 登記依賴：mutate 後整個 body 重跑
+            NavigationSplitView { sidebar } detail: { viewport }
+        }
+
+        var sidebar: some View {
+            VStack(alignment: .leading) {
+                Button("add", systemImage: "plus") {
+                    Repo.s.mutate {
+                        var node   = StageNode(name: "haha")
+                        node.shape = ShapeLine(a: [50, 50, 0], b: [-50, 0, 0])
+                        $0.nodes.append(node)
                     }
-                    Layer3Tool.Window(stage: stage)
                 }
-            } detail: {
-                Canvas { ctx, size in
-                    stage.nodes.forEach({ node in
-                        guard let shape = node.shape else { return }
-                        let _ = shape.render(
-                            ModelToCanvasParam(
-                                mtrx: node.mtrx(stage: stage),
-                                cam: stage.renderingCamera,
-                                canvasSize: size),
-                            RenderParam(
-                                style: shape.style,
-                                ctx: ctx)
-                        )
-                    })
-                }
+                Layer3Tool.Window(stage: stage)
+                Text(String(stage.nodes.count))
             }
+        }
+
+        var viewport: some View {
+            // Window 沒有 stored 屬性，SwiftUI 會判定 Canvas 沒變而跳過重畫；用 revision 當身分強制重建。
+            Canvas { ctx, size in stage.draw(ctx, size) }
+                .id(Repo.s.dirtiness.state)
         }
     }
 }

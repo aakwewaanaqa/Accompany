@@ -8,19 +8,25 @@
 import SwiftUI
 
 struct RenderParam {
-    var style : ShapeStyle
+    var style : CShapeStyle
     var ctx   : GraphicsContext
 }
 
 struct ShapeLine : StageNodeShape {
-    var style  : ShapeStyle = ShapeStyle()
-    var aPoint : CVec3<Space.Model>
-    var bPoint : CVec3<Space.Model>
+    var style : CShapeStyle = CShapeStyle()
+    var a     : CVec3<Space.Model>
+    var b     : CVec3<Space.Model>
+    
+    init(a: Vec3, b: Vec3, _ style: CShapeStyle = CShapeStyle()) {
+        self.a = a.c3()
+        self.b = b.c3()
+        self.style = style
+    }
     
     func render (_ mtcp: ModelToCanvasParam, _ rp: RenderParam) -> Bool {
         guard
-            let a = aPoint.toCanvas(mtcp),
-            let b = bPoint.toCanvas(mtcp)
+            let a = a.toCanvas(mtcp),
+            let b = b.toCanvas(mtcp)
         else { return false }
         
         let path = Path { p in
