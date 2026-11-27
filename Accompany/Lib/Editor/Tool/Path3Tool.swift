@@ -69,7 +69,7 @@ final class Path3Tool : Tool,
     
     func on(_ signal: NodeSelection) {
         guard signal.selection.count == 1 else { return }
-        node = signal.selection.first
+//        node = signal.selection.first
     }
     
     struct Overlay : View {

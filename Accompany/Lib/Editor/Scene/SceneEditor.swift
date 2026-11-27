@@ -38,7 +38,7 @@ struct SceneEditor: View {
                 .onAppear { Router.s.scene = scene }
                 // 選取變了就廣播，想知道的 tool 實作 Reciever<ObjectSelection<Node>>。
                 .onChange(of: editor.selection) { _, sel in
-                    Router.s.broadcast(NodeSelection(selection: sel.compactMap(scene.nodes.find)))
+//                    Router.s.broadcast(NodeSelection(selection: sel.compactMap(scene.nodes.find)))
                 }
         }
         .inspector(isPresented: $showInspector) {

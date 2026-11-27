@@ -62,7 +62,6 @@ extension Stage {
                     }
                 }
                 Layer3Tool.Window(stage: stage)
-                Text(String(stage.nodes.count))
             }
         }
 
@@ -70,6 +69,19 @@ extension Stage {
             // Window 沒有 stored 屬性，SwiftUI 會判定 Canvas 沒變而跳過重畫；用 revision 當身分強制重建。
             Canvas { ctx, size in stage.draw(ctx, size) }
                 .id(Repo.s.dirtiness.state)
+                .focusable()
+                .onKeyPress("a", action: {
+                    Repo.s.mutate({ s in
+                        s.renderingCamera.fly([-1, 0, 0].toCVec3(), 1)
+                    })
+                    return .handled
+                })
+                .onKeyPress("d", action: {
+                    Repo.s.mutate({ s in
+                        s.renderingCamera.fly([1, 0, 0].toCVec3(), 1)
+                    })
+                    return .handled
+                })
         }
     }
 }
