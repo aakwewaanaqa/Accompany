@@ -21,6 +21,5 @@ final class Repo {
     func mutate(_ f: (inout Stage) -> Void) {
         f(&stage)
         dirtiness.setDirty()
-        Router.s.broadcast(StageUpdate())
     }
 }

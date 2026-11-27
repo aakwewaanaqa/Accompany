@@ -9,18 +9,10 @@ import SwiftUI
 
 /// A 3D Layer window for drawing its like a `Hierarchy` in Unity
 @Observable
-final class Layer3Tool : Tool, NodeSelection.Receiver {
+final class Layer3Tool : Tool {
     var stage     : Stage     { Repo.s.stage }
     var selection : Set<UUID> = Set()
-        
-    func handle(_ e: Input.Kind, isRepeat: Bool) -> Bool {
-        return false
-    }
-    
-    func on(_ s: NodeSelection) {
-        selection = s.selection
-    }
-    
+            
     struct Window : View {
         let stage            : Stage
         @State var selection : Set<UUID> = Set()
@@ -44,7 +36,7 @@ final class Layer3Tool : Tool, NodeSelection.Receiver {
         var lebel : some View {
             let isMe  = tool.selection.contains(node.id)
             let label = Button {
-                Router.s.broadcast(NodeSelection(selection: [node.id]))
+                Router.s.layer3.selection = [node.id]
             } label: {
                 Text(node.name)
             }
