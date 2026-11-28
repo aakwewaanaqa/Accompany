@@ -9,10 +9,12 @@ import Foundation
 import simd
 
 struct CVec3<S> {
-    var raw : Vec3
-    var x   : Double { self.raw.x }
-    var y   : Double { self.raw.y }
-    var z   : Double { self.raw.z }
+    var raw    : Vec3
+    var x      : Double   { self.raw.x }
+    var y      : Double   { self.raw.y }
+    var z      : Double   { self.raw.z }
+    var xz     : CVec2<S> { CVec2(raw: [x, z]) }
+    var length : Double { raw.length }
     
     static func + (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
         (a.raw + b.raw).c3()

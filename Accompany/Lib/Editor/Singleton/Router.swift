@@ -9,7 +9,8 @@
 final class Router {
     static let s = Router()
 
-    let layer3 = Layer3Tool()
+    let layer3     = Layer3Tool()
+    let handleTool = HandleTool()
     private(set) lazy var tools: [Tool] = [layer3]
 
     private init() {}

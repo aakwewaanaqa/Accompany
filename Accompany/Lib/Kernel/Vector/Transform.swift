@@ -10,11 +10,11 @@ import Foundation
 import simd
 
 struct Transform {
-    var position = Vec3.zero
-    var rotation = Quat.identity
+    var pos = Vec3.zero
+    var rot = Quat.identity
 
     // local = T · R：先轉再搬。
     var toParentMtrx: Vec4x4 {
-        Vec4x4.translationMtrx(position) * rotation.matrix
+        Vec4x4.translationMtrx(pos) * rot.matrix
     }
 }

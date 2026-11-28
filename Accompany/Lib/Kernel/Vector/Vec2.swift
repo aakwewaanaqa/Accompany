@@ -10,11 +10,12 @@ import simd
 
 typealias Vec2 = SIMD2<Double>
 extension Vec2 {
-    func dot   (_ other: Vec2)            -> Double { simd_dot(self, other) }
-    var  length                            : Double { simd_length(self) }
-    func xyz   (_ z: Double)              -> Vec3   { Vec3(self.x, self.y, z) }
-    func xyzw  (_ z: Double, _ w: Double) -> Vec4   { Vec4(self.x, self.y, z, w) }
-    var  array                  : [Double] { [x, y] }
+    func dot   (_ other: Vec2)            -> Double   { simd_dot(self, other) }
+    var  length                            : Double   { simd_length(self) }
+    func xyz   (_ z: Double)              -> Vec3     { Vec3(self.x, self.y, z) }
+    func xyzw  (_ z: Double, _ w: Double) -> Vec4     { Vec4(self.x, self.y, z, w) }
+    var  array                             : [Double] { [x, y] }
+    var  cg                                : CGPoint  { CGPoint(x: x, y: y) }
     
     func c2<S>(_ space: S.Type = S.self) -> CVec2<S> {
         CVec2<S>(raw: self)
@@ -25,6 +26,7 @@ extension Vec2 {
     func c4<S>(_ space: S.Type = S.self, _ z: Double = 0, _ w: Double = 1) -> CVec4<S> {
         CVec4<S>(raw: Vec4(self.x, self.y, z, w))
     }
+    
 }
 
 extension Array<Double> {

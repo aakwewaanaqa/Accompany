@@ -9,11 +9,12 @@
 import simd
 
 struct CVec4<S> {
-    var raw : Vec4
-    var x   : Double { self.raw.x }
-    var y   : Double { self.raw.y }
-    var z   : Double { self.raw.z }
-    var w   : Double { self.raw.w }
+    var raw    : Vec4
+    var x      : Double { self.raw.x }
+    var y      : Double { self.raw.y }
+    var z      : Double { self.raw.z }
+    var w      : Double { self.raw.w }
+    var length : Double { raw.length }
     
     static func + (a: CVec4<S>, b: CVec4<S>) -> CVec4<S> {
         (a.raw + b.raw).toCVec4()

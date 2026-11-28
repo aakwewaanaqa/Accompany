@@ -18,6 +18,7 @@ extension Vec3 {
     func cross (_ other: Vec3) -> Vec3   { simd_cross(self, other) }
     var  length                 : Double { simd_length(self) }
     func xyzw  (_ w: Double)   -> Vec4   { Vec4(self.x, self.y, self.z, w) }
+    var  xz                     : Vec2   { [x, z] }
     var  array                  : [Double] { [x, y, z] }
     
     func c3<S>(_ space: S.Type = S.self) -> CVec3<S> {

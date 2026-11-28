@@ -42,4 +42,11 @@ struct ShapeLine : StageNodeShape {
                 lineJoin: .round))
         return true
     }
+    
+    func getHandles (_ mtrx: CVec4x4<Space.Model, Space.World>) -> [Handle] {
+        [
+            Handle(pos: mtrx.transformPoint(a)),
+            Handle(pos: mtrx.transformPoint(b))
+        ]
+    }
 }

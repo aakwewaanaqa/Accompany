@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 
+@MainActor
 struct Stage {
     var nodes           : [StageNode] = []
     var renderingCamera : Camera      = Camera()
@@ -21,6 +22,7 @@ struct Stage {
     }
 }
 
+@MainActor
 extension Stage {
     func draw(_ ctx: GraphicsContext, _ size: CGSize) {
         [
@@ -29,23 +31,31 @@ extension Stage {
             StageNode(name: "z", shape: ShapeLine(a: [0, 0, 0], b: [  0,   0, 100], .blueLine())),
         ].forEach({ node in
             guard let shape = node.shape else { return }
-            let mtcp = ModelToCanvasParam(mtrx: node.mtrx(stage: self),
+            let mtcp = ModelToCanvasParam(mtrx: node.toViewMtrx,
                                           cam: renderingCamera, canvasSize: size)
             _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
         })
         
         for node in nodes {
             guard let shape = node.shape else { continue }
-            let mtcp = ModelToCanvasParam(mtrx: node.mtrx(stage: self),
+            let mtcp = ModelToCanvasParam(mtrx: node.toViewMtrx,
                                           cam: renderingCamera, canvasSize: size)
             _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
         }
     }
 }
 
+@MainActor
 extension Stage {
     struct Window : View {
-        var stage : Stage { Repo.s.stage }
+        var stage     : Stage { Repo.s.stage }
+        var camTarget : CVec3<Space.World>? {
+            guard
+                let firstUUID = Router.s.layer3.selection.first,
+                let node      = Repo.s.stage.first(id: firstUUID)
+            else { return [0, 0, 0].toCVec3() }
+            return node.worldPos
+        }
 
         var body: some View {
             let _ = Repo.s.dirtiness   // 登記依賴：mutate 後整個 body 重跑
@@ -66,22 +76,50 @@ extension Stage {
         }
 
         var viewport: some View {
-            // Window 沒有 stored 屬性，SwiftUI 會判定 Canvas 沒變而跳過重畫；用 revision 當身分強制重建。
-            Canvas { ctx, size in stage.draw(ctx, size) }
-                .id(Repo.s.dirtiness.state)
-                .focusable()
-                .onKeyPress("a", action: {
-                    Repo.s.mutate({ s in
-                        s.renderingCamera.fly([-1, 0, 0].toCVec3(), 1)
-                    })
-                    return .handled
+            Canvas { ctx, size in
+                stage.draw(ctx, size)
+            }
+//            .pointerStyle(.grabIdle)
+            .id(Repo.s.dirtiness.state)
+            .focusable()
+            .onKeyPress("k", action: {
+                Repo.s.mutate({ s in
+                    s.renderingCamera.pos += s.renderingCamera.rot.left.c3()
                 })
-                .onKeyPress("d", action: {
-                    Repo.s.mutate({ s in
-                        s.renderingCamera.fly([1, 0, 0].toCVec3(), 1)
-                    })
-                    return .handled
+                return .handled
+            })
+            .onKeyPress(";", action: {
+                Repo.s.mutate({ s in
+                    s.renderingCamera.pos += s.renderingCamera.rot.right.c3()
                 })
+                return .handled
+            })
+            .onKeyPress("K", action: {
+                guard let target = camTarget else { return .ignored }
+                Repo.s.mutate({ s in
+                    s.renderingCamera.orbit(target: target, delta: -1)
+                })
+                return .handled
+            })
+            .onKeyPress(":", action: {
+                guard let target = camTarget else { return .ignored }
+                Repo.s.mutate({ s in
+                    s.renderingCamera.orbit(target: target, delta: +1)
+                })
+                return .handled
+            })
+            .onKeyPress("o", action: {
+                Repo.s.mutate({ s in
+                    s.renderingCamera.pos += [0, 1, 0].toCVec3()
+                })
+                return .handled
+            })
+            .onKeyPress("l", action: {
+                Repo.s.mutate({ s in
+                    s.renderingCamera.pos += [0, -1, 0].toCVec3()
+                })
+                return .handled
+            })
         }
     }
 }

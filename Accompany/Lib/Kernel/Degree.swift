@@ -6,12 +6,25 @@
 //
 
 import Foundation
+import simd
+
+extension Degree: ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral {
+    init(floatLiteral value: Double) { self.degree = value }
+    init(integerLiteral value: Int)  { self.degree = Double(value) }
+}
 
 struct Degree {
     var degree: Double
     var radian: Double {
         get { degree / 180 * .pi }
         set { degree = newValue / .pi * 180 }
+    }
+    
+    init(rad: Double) {
+        self.degree = rad / Double.pi * 180
+    }
+    init(degree: Double) {
+        self.degree = degree
     }
     
     func clamp(_ min: Degree, _ max: Degree) -> Degree {
@@ -28,10 +41,6 @@ struct Degree {
     }
 }
 
-extension Degree: ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral {
-    init(floatLiteral value: Double) { self.degree = value }
-    init(integerLiteral value: Int)  { self.degree = Double(value) }
-}
 
 extension Degree {
     func fSin() -> Double {
@@ -42,6 +51,11 @@ extension Degree {
     }
     func fTan() -> Double {
         tan(self.radian)
+    }
+    static func atan2(a: Vec2, b: Vec2) -> Degree {
+        let cross = simd.cross(a, b).length
+        let dot   = simd.dot(a, b)
+        return Degree(rad: Foundation.atan2(cross, dot))
     }
 }
 

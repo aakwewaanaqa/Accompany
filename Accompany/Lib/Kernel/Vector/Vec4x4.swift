@@ -14,7 +14,7 @@ extension Array<Array<Double>> {
             Vec4(self[1]),
             Vec4(self[2]),
             Vec4(self[3]),
-        ]).toCVec4x4(from, to)
+        ]).c4(from, to)
     }
 }
 
@@ -46,7 +46,7 @@ extension Vec4x4 {
         (self * p.xyzw(0.0)).xyz
     }
 
-    func toCVec4x4<From, To>(_ from: From.Type = From.self, _ to: To.Type = To.self) -> CVec4x4<From, To> {
+    func c4<From, To>(_ from: From.Type = From.self, _ to: To.Type = To.self) -> CVec4x4<From, To> {
         CVec4x4<From, To>(raw: self)
     }
     
