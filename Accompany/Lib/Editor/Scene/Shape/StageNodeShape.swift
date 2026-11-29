@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-protocol StageNodeShape {
+@MainActor
+protocol StageNodeShape : StageObject {
     var  style : CShapeStyle { get set }
-    func render (_ mtcp: ModelToCanvasParam, _ rp: RenderParam) -> Bool
+    func render (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> Bool
 }

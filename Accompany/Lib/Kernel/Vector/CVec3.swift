@@ -8,7 +8,7 @@
 import Foundation
 import simd
 
-struct CVec3<S> {
+struct CVec3<S> : Hashable {
     var raw    : Vec3
     var x      : Double   { self.raw.x }
     var y      : Double   { self.raw.y }
@@ -64,10 +64,10 @@ extension CVec3 where S == Space.NED {
 }
 
 extension CVec3 where S == Space.Model {
-    func toCanvas(_ param: ModelToCanvasParam) -> CVec2<Space.Canvas>? {
-        let a = param.mtrx.transformPoint(self)
-        guard let b = param.cam.toProjection(a) else { return nil }
-        let c = b.toCanvas(param.canvasSize)
+    func toCanvas(_ mtrx: CVec4x4<Space.Model, Space.View>, _ cam: Camera, _ canvasSize: CGSize) -> CVec2<Space.Canvas>? {
+        let a = mtrx.transformPoint(self)
+        guard let b = cam.toProjection(a) else { return nil }
+        let c = b.toCanvas(canvasSize)
         return c
     }
 }

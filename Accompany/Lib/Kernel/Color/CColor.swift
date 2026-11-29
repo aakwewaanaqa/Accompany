@@ -55,7 +55,7 @@ struct HueCrown {
     }
 }
 
-struct CColor : Equatable {
+struct CColor : Equatable, Hashable {
     var raw : Vec4 = Vec4()
     
     var r : Double { raw.x }

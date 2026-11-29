@@ -10,37 +10,26 @@ import SwiftUI
 
 @MainActor
 struct Stage {
-    var nodes           : [StageNode] = []
-    var renderingCamera : Camera      = Camera()
+    var objects         : [any StageObject] = Primitives.axes
+    var renderingCamera : Camera            = Camera()
     
-    func getRoots () -> [StageNode] {
-        nodes.filter({ $0.isRoot })
+    @MainActor var nodes : [StageNode] {
+        objects.compactMap({ $0 as? StageNode })
     }
-    
-    func first (id: UUID) -> StageNode? {
-        nodes.first(where: { $0.id == id })
-    }
+    @MainActor var rootNodes : [RidH<StageNode>] {
+        objects
+            .compactMap({ $0 as? StageNode })
+            .filter({ $0.isRoot })
+            .compactMap({ $0.ridh })
+    }    
 }
 
 @MainActor
 extension Stage {
     func draw(_ ctx: GraphicsContext, _ size: CGSize) {
-        [
-            StageNode(name: "x", shape: ShapeLine(a: [0, 0, 0], b: [100,   0,   0], .redLine())),
-            StageNode(name: "y", shape: ShapeLine(a: [0, 0, 0], b: [  0, 100,   0], .greenLine())),
-            StageNode(name: "z", shape: ShapeLine(a: [0, 0, 0], b: [  0,   0, 100], .blueLine())),
-        ].forEach({ node in
-            guard let shape = node.shape else { return }
-            let mtcp = ModelToCanvasParam(mtrx: node.toViewMtrx,
-                                          cam: renderingCamera, canvasSize: size)
-            _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
-        })
-        
         for node in nodes {
-            guard let shape = node.shape else { continue }
-            let mtcp = ModelToCanvasParam(mtrx: node.toViewMtrx,
-                                          cam: renderingCamera, canvasSize: size)
-            _ = shape.render(mtcp, RenderParam(style: shape.style, ctx: ctx))
+            guard let shape = node.shape?.get() else { continue }
+            _ = shape.render(ctx, size)
         }
     }
 }
@@ -50,11 +39,9 @@ extension Stage {
     struct Window : View {
         var stage     : Stage { Repo.s.stage }
         var camTarget : CVec3<Space.World>? {
-            guard
-                let firstUUID = Router.s.layer3.selection.first,
-                let node      = Repo.s.stage.first(id: firstUUID)
+            guard let targetNode = Router.s.layer3.selected?.get()
             else { return [0, 0, 0].toCVec3() }
-            return node.worldPos
+            return targetNode.worldPos
         }
 
         var body: some View {
@@ -65,10 +52,22 @@ extension Stage {
         var sidebar: some View {
             VStack(alignment: .leading) {
                 Button("add", systemImage: "plus") {
-                    Repo.s.mutate {
-                        var node   = StageNode(name: "haha")
-                        node.shape = ShapeLine(a: [50, 50, 0], b: [-50, 0, 0])
-                        $0.nodes.append(node)
+                    Repo.s.mutate { s in
+                        var node   = StageNode()
+                        let achorA = ShapeAnchor([50, 50, 0])
+                        let achorB = ShapeAnchor([-50, 0, 0])
+                        let shape  = ShapeLine(
+                            node: node.ridh,
+                            anchorA: achorA.ridh,
+                            anchorB: achorB.ridh,
+                        )
+                        node.shape = RidH(id: shape.id)
+                        s.objects.append(contentsOf: [
+                            node,
+                            achorA,
+                            achorB,
+                            shape
+                        ] as [any StageObject])
                     }
                 }
                 Layer3Tool.Window(stage: stage)

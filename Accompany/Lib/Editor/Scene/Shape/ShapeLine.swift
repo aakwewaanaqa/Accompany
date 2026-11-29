@@ -5,48 +5,45 @@
 //  Created by 鄭小馬 on 2026/11/26.
 //
 
+import Foundation
 import SwiftUI
 
 struct RenderParam {
-    var style : CShapeStyle
-    var ctx   : GraphicsContext
+    var style      : CShapeStyle
+    var ctx        : GraphicsContext
 }
 
-struct ShapeLine : StageNodeShape {
-    var style : CShapeStyle = CShapeStyle()
-    var a     : CVec3<Space.Model>
-    var b     : CVec3<Space.Model>
-    
-    init(a: Vec3, b: Vec3, _ style: CShapeStyle = CShapeStyle()) {
-        self.a = a.c3()
-        self.b = b.c3()
-        self.style = style
-    }
-    
-    func render (_ mtcp: ModelToCanvasParam, _ rp: RenderParam) -> Bool {
+@MainActor
+struct ShapeLine : StageNodeShape, StageObject {
+    var id           : UUID = UUID()
+    var editorHidden : Bool = false
+    var node         : RidH<StageNode>?
+    var anchorA      : RidH<ShapeAnchor>
+    var anchorB      : RidH<ShapeAnchor>
+    var style        : CShapeStyle = CShapeStyle()
+        
+    func render (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> Bool {
         guard
-            let a = a.toCanvas(mtcp),
-            let b = b.toCanvas(mtcp)
+            let node = node,
+            let mtrx = node.get()?.toViewMtrx,
+            let dataA = anchorA.get()?.pos,
+            let dataB = anchorB.get()?.pos,
+            case let cam = Repo.s.stage.renderingCamera,
+            let a = dataA.toCanvas(mtrx, cam, canvasSize),
+            let b = dataB.toCanvas(mtrx, cam, canvasSize)
         else { return false }
         
         let path = Path { p in
             p.move(to: a.toCG())
             p.addLine(to: b.toCG())
         }
-        rp.ctx.stroke(
+        ctx.stroke(
             path,
-            with: .color(rp.style.strokeColor.color),
+            with: .color(style.strokeColor.color),
             style: StrokeStyle(
-                lineWidth: rp.style.strokeWidth,
+                lineWidth: style.strokeWidth,
                 lineCap: .round,
                 lineJoin: .round))
         return true
-    }
-    
-    func getHandles (_ mtrx: CVec4x4<Space.Model, Space.World>) -> [Handle] {
-        [
-            Handle(pos: mtrx.transformPoint(a)),
-            Handle(pos: mtrx.transformPoint(b))
-        ]
     }
 }

@@ -9,7 +9,7 @@
 import Foundation
 import simd
 
-struct Transform {
+struct Transform : Hashable {
     var pos = Vec3.zero
     var rot = Quat.identity
 

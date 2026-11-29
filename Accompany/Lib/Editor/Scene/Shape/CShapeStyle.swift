@@ -5,10 +5,10 @@
 //  Created by 鄭小馬 on 2026/11/26.
 //
 
-struct CShapeStyle {
-    var strokeWidth : Double = 1
+struct CShapeStyle : Hashable {
     var strokeColor : CColor = HueCrown.black
     var fillColor   : CColor = HueCrown.white
+    var strokeWidth : Double = 1
     
     init(_ strokeColor: CColor = HueCrown.black, _ fillColor: CColor = HueCrown.white, _ strokeWidth: Double = 1) {
         self.strokeWidth = strokeWidth
