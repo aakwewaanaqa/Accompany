@@ -14,7 +14,7 @@ struct RenderParam {
 }
 
 @MainActor
-struct ShapeLine : StageNodeShape, StageObject {
+struct ShapeLine : StageShape, StageObject {
     var id           : UUID = UUID()
     var editorHidden : Bool = false
     var node         : RidH<StageNode>?
@@ -22,7 +22,7 @@ struct ShapeLine : StageNodeShape, StageObject {
     var anchorB      : RidH<ShapeAnchor>
     var style        : CShapeStyle = CShapeStyle()
         
-    func render (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> Bool {
+    func render (_ type: RenderType, _ ctx: GraphicsContext, _ canvasSize: CGSize) -> Bool {
         guard
             let node = node,
             let mtrx = node.get()?.toViewMtrx,
@@ -33,17 +33,36 @@ struct ShapeLine : StageNodeShape, StageObject {
             let b = dataB.toCanvas(mtrx, cam, canvasSize)
         else { return false }
         
-        let path = Path { p in
-            p.move(to: a.toCG())
-            p.addLine(to: b.toCG())
-        }
-        ctx.stroke(
-            path,
-            with: .color(style.strokeColor.color),
-            style: StrokeStyle(
+        switch type {
+        case .Shape:
+            let path = Path { p in
+                p.move(to: a.toCG())
+                p.addLine(to: b.toCG())
+            }
+            ctx.stroke(
+                path,
+                with: .color(style.strokeColor.color),
+                style: StrokeStyle(
+                    lineWidth: style.strokeWidth,
+                    lineCap: .round,
+                    lineJoin: .round))
+        case .Anchor:
+            let aHandle     = Path { p in p.drawDiamond(a, [7, 7].toCVec2()) }
+            let bHandle     = Path { p in p.drawDiamond(b, [7, 7].toCVec2()) }
+            let strokeStyle = StrokeStyle(
                 lineWidth: style.strokeWidth,
                 lineCap: .round,
-                lineJoin: .round))
+                lineJoin: .round)
+            ctx.stroke(
+                aHandle,
+                with: .color(HandleRendering.handleStyle.strokeColor.color),
+                style: strokeStyle)
+            ctx.stroke(
+                bHandle,
+                with: .color(HandleRendering.handleStyle.strokeColor.color),
+                style: strokeStyle)
+        }
+        
         return true
     }
 }

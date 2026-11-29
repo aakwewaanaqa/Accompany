@@ -10,9 +10,10 @@ import simd
 
 struct CVec2<S> {
     var raw    : Vec2
-    var x      : Double { self.raw.x }
-    var y      : Double { self.raw.y }
-    var length : Double { raw.length }
+    var x      : Double  { self.raw.x }
+    var y      : Double  { self.raw.y }
+    var length : Double  { raw.length }
+    var cg     : CGPoint { CGPoint(x: x, y: y) }
     
     static func + (a: CVec2<S>, b: CVec2<S>) -> CVec2<S> {
         (a.raw + b.raw).c2()

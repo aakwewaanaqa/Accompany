@@ -1,5 +1,5 @@
 //
-//  Layer3Tool.swift
+//  LayerTool.swift
 //  Accompany
 //
 //  Created by 鄭小馬 on 2026/11/26.
@@ -9,7 +9,7 @@ import SwiftUI
 
 /// A 3D Layer window for drawing its like a `Hierarchy` in Unity
 @Observable
-final class Layer3Tool : Tool {
+final class LayerTool : Tool {
     var selectionSet   : Set<RidH<StageNode>> = []
     var stage          : Stage            { Repo.s.stage }
     var selected       : RidH<StageNode>? { selectionSet.first }
@@ -34,7 +34,7 @@ final class Layer3Tool : Tool {
     /// One node; recurses into its children with a DisclosureGroup.
     struct NodeRow : View {
         let node  : RidH<StageNode>
-        var tool  : Layer3Tool { Router.s.layer3 }
+        var tool  : LayerTool { Router.s.layer3 }
         var stage : Stage      { Repo.s.stage }
 
         @ViewBuilder
@@ -43,6 +43,7 @@ final class Layer3Tool : Tool {
                 let isMe = tool.selectionSet.contains(where: { $0.id == node.id })
                 Button {
                     Router.s.layer3.selectionSet = [node.id.ridh(StageNode.self)]
+                    Repo.s.mutate({ f in })
                 } label: {
                     Text(name)
                 }

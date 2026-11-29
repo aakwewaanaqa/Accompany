@@ -13,10 +13,10 @@ struct Stage {
     var objects         : [any StageObject] = Primitives.axes
     var renderingCamera : Camera            = Camera()
     
-    @MainActor var nodes : [StageNode] {
+    var nodes : [StageNode] {
         objects.compactMap({ $0 as? StageNode })
     }
-    @MainActor var rootNodes : [RidH<StageNode>] {
+    var rootNodes : [RidH<StageNode>] {
         objects
             .compactMap({ $0 as? StageNode })
             .filter({ $0.isRoot })
@@ -27,10 +27,10 @@ struct Stage {
 @MainActor
 extension Stage {
     func draw(_ ctx: GraphicsContext, _ size: CGSize) {
-        for node in nodes {
-            guard let shape = node.shape?.get() else { continue }
-            _ = shape.render(ctx, size)
-        }
+        let shapes = nodes.compactMap({ $0.shape?.get() as? Rendering })
+        shapes.forEach({ let _ = $0.render(RenderType.Shape, ctx, size) })
+        let selectesShapes = Router.s.layer3.selectionSet.compactMap({ $0.get()?.shape?.get() as? Rendering })
+        selectesShapes.forEach({ let _ = $0.render(RenderType.Anchor, ctx, size) })
     }
 }
 
@@ -70,16 +70,16 @@ extension Stage {
                         ] as [any StageObject])
                     }
                 }
-                Layer3Tool.Window(stage: stage)
+                LayerTool.Window(stage: stage)
             }
         }
 
         var viewport: some View {
             Canvas { ctx, size in
+                let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
                 stage.draw(ctx, size)
             }
-//            .pointerStyle(.grabIdle)
-            .id(Repo.s.dirtiness.state)
+//            .id(Repo.s.dirtiness.state)
             .focusable()
             .onKeyPress("k", action: {
                 Repo.s.mutate({ s in
@@ -119,6 +119,9 @@ extension Stage {
                 })
                 return .handled
             })
+            .overlay {
+                AnchorTool.Overlay()
+            }
         }
     }
 }

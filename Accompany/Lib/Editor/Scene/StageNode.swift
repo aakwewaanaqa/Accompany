@@ -17,7 +17,7 @@ struct StageNode : Identifiable, StageObject {
     var getChildren       : [RidH<StageNode>] { children }
     var editorHidden      : Bool                      = false
     var name              : String                    = "new node"
-    var shape             : RidH<any StageNodeShape>? = nil
+    var shape             : RidH<any StageShape>? = nil
     
     var isRoot      : Bool { parent == nil }
     var isOffspring : Bool { !isRoot }
