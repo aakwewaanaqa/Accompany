@@ -8,7 +8,7 @@
 import Foundation
 
 @MainActor
-struct UUIDHandle<T> : Hashable, Identifiable where T : StageObject {
+struct UUIDHandle<T> : Hashable, Identifiable {
     var id : UUID
     
     func get () -> T? {
@@ -18,8 +18,11 @@ struct UUIDHandle<T> : Hashable, Identifiable where T : StageObject {
     func set (_ t: T) -> Bool {
         var edited = false
         Repo.s.mutate { f in
-            guard let found = f.objects.firstIndex(where: { $0.id == id }) else { return }
-            f.objects[found] = t
+            guard
+                let found = f.objects.firstIndex(where: { $0.id == id }),
+                let newObject = t as? (any StageObject)
+                    else { return }
+            f.objects[found] = newObject
             edited = true
         }
         

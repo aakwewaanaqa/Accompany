@@ -16,21 +16,11 @@ struct Stage {
     var nodes : [StageNode] {
         objects.compactMap({ $0 as? StageNode })
     }
-    var rootNodes : [RidH<StageNode>] {
+    var rootNodes : [IdH<StageNode>] {
         objects
             .compactMap({ $0 as? StageNode })
             .filter({ $0.isRoot })
-            .compactMap({ $0.ridh })
-    }    
-}
-
-@MainActor
-extension Stage {
-    func draw(_ ctx: GraphicsContext, _ size: CGSize) {
-        let shapes = nodes.compactMap({ $0.shape?.get() as? Rendering })
-        shapes.forEach({ let _ = $0.render(RenderType.Shape, ctx, size) })
-        let selectesShapes = Router.s.layer3.selectionSet.compactMap({ $0.get()?.shape?.get() as? Rendering })
-        selectesShapes.forEach({ let _ = $0.render(RenderType.Anchor, ctx, size) })
+            .compactMap({ $0.idh })
     }
 }
 
@@ -61,7 +51,7 @@ extension Stage {
                             anchorA: achorA.ridh,
                             anchorB: achorB.ridh,
                         )
-                        node.shape = RidH(id: shape.id)
+                        node.shape = IdH(id: shape.id)
                         s.objects.append(contentsOf: [
                             node,
                             achorA,
@@ -77,7 +67,8 @@ extension Stage {
         var viewport: some View {
             Canvas { ctx, size in
                 let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
-                stage.draw(ctx, size)
+                let _ = Router.s.shapeTool.renderShapes(ctx, size)
+                let _ = Router.s.anchorTool.renderAnchors(ctx, size)
             }
 //            .id(Repo.s.dirtiness.state)
             .focusable()
@@ -119,9 +110,6 @@ extension Stage {
                 })
                 return .handled
             })
-            .overlay {
-                AnchorTool.Overlay()
-            }
         }
     }
 }

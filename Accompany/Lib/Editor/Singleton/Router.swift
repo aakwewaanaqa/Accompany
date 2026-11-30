@@ -11,6 +11,7 @@ final class Router {
 
     let layer3     = LayerTool()
     let anchorTool = AnchorTool()
+    let shapeTool  = ShapeTool()
     private(set) lazy var tools: [Tool] = [layer3]
 
     private init() {}

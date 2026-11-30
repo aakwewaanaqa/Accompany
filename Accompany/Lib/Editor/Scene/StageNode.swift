@@ -10,14 +10,14 @@ import SwiftUI
 
 @MainActor
 struct StageNode : Identifiable, StageObject {        
-    let id                : UUID = UUID()
+    let id                : UUID                      = UUID()
     private var transform : Transform                 = Transform()
-    private var parent    : RidH<StageNode>?          = nil
-    private var children  : [RidH<StageNode>]         = []
-    var getChildren       : [RidH<StageNode>] { children }
+    private var parent    : IdH<StageNode>?           = nil
+    private var children  : [IdH<StageNode>]          = []
+    var getChildren       : [IdH<StageNode>] { children }
     var editorHidden      : Bool                      = false
     var name              : String                    = "new node"
-    var shape             : RidH<any StageShape>? = nil
+    var shape             : IdH<any StageShape>?      = nil
     
     var isRoot      : Bool { parent == nil }
     var isOffspring : Bool { !isRoot }

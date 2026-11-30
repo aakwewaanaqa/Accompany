@@ -9,19 +9,19 @@ import SwiftUI
 
 @MainActor
 final class AnchorTool : Tool {
+    var layerSelectedShapes : [Rendering] {
+        Router.s.layer3.selectionSet.compactMap({
+            $0.get()?.shape?.get() as? Rendering
+        })
+    }
+    
     var selectionSet     : Set<IdH<ShapeAnchor>> = []
     var selected         : IdH<ShapeAnchor>? { selectionSet.first }
     var isMultiSelection : Bool { selectionSet.count > 1 }
     
-    struct Overlay : View {
-        var layerTool : LayerTool  { Router.s.layer3     }
-        var tool      : AnchorTool { Router.s.anchorTool }
-        var isShapeSelected : Bool { layerTool.selected?.get()?.shape != nil }
-        
-        var body : some View {
-            Canvas { ctx, size in
-                
-            }
-        }
+    func renderAnchors (_ ctx: GraphicsContext, _ size: CGSize) -> Int {
+        layerSelectedShapes.compactMap({
+            $0.render(RenderType.Anchor, ctx, size)
+        }).count(where: { $0 })
     }
 }

@@ -16,9 +16,10 @@ enum Primitives {
             editorHidden: true,
             node: xNode.ridh,
             anchorA: anchorO.ridh,
-            anchorB: xAnchorB.ridh
+            anchorB: xAnchorB.ridh,
+            style: CShapeStyle(HueCrown.red)
         )
-        xNode.shape = RidH(id: xShape.id)
+        xNode.shape = IdH(id: xShape.id)
         
         var yNode    = StageNode(editorHidden: true, name: "_y_")
         let yAnchorB = ShapeAnchor(true, [0, 100, 0])
@@ -26,9 +27,10 @@ enum Primitives {
             editorHidden: true,
             node: yNode.ridh,
             anchorA: anchorO.ridh,
-            anchorB: yAnchorB.ridh
+            anchorB: yAnchorB.ridh,
+            style: CShapeStyle(HueCrown.green)
         )
-        yNode.shape = RidH(id: yShape.id)
+        yNode.shape = IdH(id: yShape.id)
         
         var zNode    = StageNode(editorHidden: true, name: "_z_")
         let zAnchorB = ShapeAnchor(true, [0, 0, 100])
@@ -36,9 +38,10 @@ enum Primitives {
             editorHidden: true,
             node: zNode.ridh,
             anchorA: anchorO.ridh,
-            anchorB: zAnchorB.ridh
+            anchorB: zAnchorB.ridh,
+            style: CShapeStyle(HueCrown.blue)
         )
-        zNode.shape = RidH(id: zShape.id)
+        zNode.shape = IdH(id: zShape.id)
         
         return [
             anchorO,
