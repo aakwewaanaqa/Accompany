@@ -27,6 +27,8 @@ struct Stage {
 @MainActor
 extension Stage {
     struct Window : View {
+        @FocusState var focusingWindow : String?
+        
         var stage     : Stage { Repo.s.stage }
         var camTarget : CVec3<Space.World>? {
             guard let targetNode = Router.s.layer3.selected?.get()
@@ -47,9 +49,9 @@ extension Stage {
                         let achorA = ShapeAnchor([50, 50, 0])
                         let achorB = ShapeAnchor([-50, 0, 0])
                         let shape  = ShapeLine(
-                            node: node.ridh,
-                            anchorA: achorA.ridh,
-                            anchorB: achorB.ridh,
+                            node: node.idh,
+                            anchorA: achorA.idh,
+                            anchorB: achorB.idh,
                         )
                         node.shape = IdH(id: shape.id)
                         s.objects.append(contentsOf: [
@@ -60,6 +62,7 @@ extension Stage {
                         ] as [any StageObject])
                     }
                 }
+                .focused($focusingWindow, equals: "stage.navigation.button.add")
                 LayerTool.Window(stage: stage)
             }
         }
@@ -70,9 +73,26 @@ extension Stage {
                 let _ = Router.s.shapeTool.renderShapes(ctx, size)
                 let _ = Router.s.anchorTool.renderAnchors(ctx, size)
             }
-//            .id(Repo.s.dirtiness.state)
+            .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
+                Router.s.focusTool.focusing = newValue
+            }
+            .focused($focusingWindow, equals: "stage.detail.canvas")
             .focusable()
-            .onKeyPress("k", action: {
+            .gesture(
+                SpatialTapGesture().onEnded { event in
+                    let p = event.location.toCVec2(Space.Canvas.self)
+                    Router.s.anchorTool.tap(p)
+                    Router.s.stateTree.run(.pulse)
+                }
+            )
+            .onModifierKeysChanged() { old, new in
+                dump(EventModifiers.shift.intersection(new))
+            }
+            .onKeyPress(keys: ["g", .escape], action: { press in
+                Router.s.stateTree.run(.inputKey(press.key, press.modifiers))
+                return .handled
+            })
+            .onKeyPress(KeyEquivalent("k"), action: {
                 Repo.s.mutate({ s in
                     s.renderingCamera.pos += s.renderingCamera.rot.left.c3()
                 })

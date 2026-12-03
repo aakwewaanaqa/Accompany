@@ -14,9 +14,9 @@ enum Primitives {
         let xAnchorB = ShapeAnchor(true, [100, 0, 0])
         let xShape   = ShapeLine(
             editorHidden: true,
-            node: xNode.ridh,
-            anchorA: anchorO.ridh,
-            anchorB: xAnchorB.ridh,
+            node: xNode.idh,
+            anchorA: anchorO.idh,
+            anchorB: xAnchorB.idh,
             style: CShapeStyle(HueCrown.red)
         )
         xNode.shape = IdH(id: xShape.id)
@@ -25,9 +25,9 @@ enum Primitives {
         let yAnchorB = ShapeAnchor(true, [0, 100, 0])
         let yShape   = ShapeLine(
             editorHidden: true,
-            node: yNode.ridh,
-            anchorA: anchorO.ridh,
-            anchorB: yAnchorB.ridh,
+            node: yNode.idh,
+            anchorA: anchorO.idh,
+            anchorB: yAnchorB.idh,
             style: CShapeStyle(HueCrown.green)
         )
         yNode.shape = IdH(id: yShape.id)
@@ -36,9 +36,9 @@ enum Primitives {
         let zAnchorB = ShapeAnchor(true, [0, 0, 100])
         let zShape   = ShapeLine(
             editorHidden: true,
-            node: zNode.ridh,
-            anchorA: anchorO.ridh,
-            anchorB: zAnchorB.ridh,
+            node: zNode.idh,
+            anchorA: anchorO.idh,
+            anchorB: zAnchorB.idh,
             style: CShapeStyle(HueCrown.blue)
         )
         zNode.shape = IdH(id: zShape.id)

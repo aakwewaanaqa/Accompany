@@ -15,6 +15,9 @@ struct CVec3<S> : Hashable {
     var z      : Double   { self.raw.z }
     var xz     : CVec2<S> { CVec2(raw: [x, z]) }
     var length : Double { raw.length }
+    var normalize : CVec3<S> {
+        simd.normalize(raw).c3()
+    }
     
     static func + (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
         (a.raw + b.raw).c3()

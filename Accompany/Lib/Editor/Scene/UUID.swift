@@ -15,6 +15,7 @@ struct UUIDHandle<T> : Hashable, Identifiable {
         Repo.s.stage.objects.first(where: { $0.id == id }) as? T
     }
     
+    @discardableResult
     func set (_ t: T) -> Bool {
         var edited = false
         Repo.s.mutate { f in
@@ -27,6 +28,10 @@ struct UUIDHandle<T> : Hashable, Identifiable {
         }
         
         return edited
+    }
+    
+    var readonly : RidH<T> {
+        RidH(id: id)
     }
 }
 

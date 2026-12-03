@@ -9,13 +9,13 @@ import SwiftUI
 
 @MainActor
 final class ShapeTool : Tool {
-    var shownShapes : [Rendering] {
-        Repo.s.stage.nodes.compactMap({ $0.shape?.get() as? Rendering })
+    var shownShapes : [ShapeRenderable] {
+        Repo.s.stage.nodes.compactMap({ $0.shape?.get() as? ShapeRenderable })
     }
     
-    func renderShapes (_ ctx: GraphicsContext, _ size: CGSize) -> Int {
-        shownShapes.compactMap({ s in
-            s.render(RenderType.Shape, ctx, size)
-        }).count(where: { $0 })
+    func renderShapes (_ ctx: GraphicsContext, _ size: CGSize) -> Void {
+        let _ = shownShapes.compactMap({ s in
+            s.renderShape(ctx, size)
+        }).flatMap({ $0 })
     }
 }

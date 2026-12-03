@@ -47,6 +47,10 @@ struct CVec2<S> {
     static func × (a: CVec2<S>, b: CVec2<S>) -> CVec3<S> {
         cross(a.raw.xyz(0), b.raw.xyz(0)).c3()
     }
+    
+    func dist (_ b: CVec2<S>) -> Double {
+        (self - b).length
+    }
 }
 
 // Projection 是畫面中心為原點、Canvas 是左上角為原點：跟 camera 打交道用前者，畫圖、滑鼠用後者。
@@ -63,6 +67,10 @@ extension CVec2 where S == Space.Canvas {
 }
 
 extension CGPoint {
+    func toCVec2<T>(_ t: T.Type) -> CVec2<T> {
+        CVec2(raw: Vec2(x: x, y: y))
+    }
+    
     func toProjection(_ size: CGSize) -> CVec2<Space.Projection> {
         Vec2(x - size.width / 2, y - size.height / 2).c2()
     }
