@@ -38,12 +38,25 @@ extension Stage {
 
         var body: some View {
             let _ = Repo.s.dirtiness   // 登記依賴：mutate 後整個 body 重跑
-            NavigationSplitView { sidebar } detail: { viewport }
+            NavigationSplitView { sidebar } detail: {
+                let _ = Router.s.stateTree
+                let tag = Router.s.stateTag
+
+                viewport
+                Text(tag).padding(4).id(tag)
+            }
         }
 
         var sidebar: some View {
             VStack(alignment: .leading) {
-                Button("add", systemImage: "plus") {
+                HStack {
+                    let _ = Router.s.stateTree
+                    Image(systemName: "plus")
+                }
+                .padding(.init(top: 0, leading: 4, bottom: 4, trailing: 0))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture {
                     Repo.s.mutate { s in
                         var node   = StageNode()
                         let achorA = ShapeAnchor([50, 50, 0])
@@ -62,9 +75,9 @@ extension Stage {
                         ] as [any StageObject])
                     }
                 }
-                .focused($focusingWindow, equals: "stage.navigation.button.add")
-                LayerTool.Window(stage: stage)
-            }
+                Divider()
+                LayerTool.Window(stage: stage).padding().frame(maxHeight: .infinity)
+            }.padding()
         }
 
         var viewport: some View {
@@ -76,8 +89,8 @@ extension Stage {
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
                 Router.s.focusTool.focusing = newValue
             }
-            .focused($focusingWindow, equals: "stage.detail.canvas")
             .focusable()
+            .focused($focusingWindow, equals: "stage.detail.canvas")
             .gesture(
                 SpatialTapGesture().onEnded { event in
                     let p = event.location.toCVec2(Space.Canvas.self)
@@ -88,46 +101,8 @@ extension Stage {
             .onModifierKeysChanged() { old, new in
                 dump(EventModifiers.shift.intersection(new))
             }
-            .onKeyPress(keys: ["g", .escape], action: { press in
+            .onKeyPress(keys: ["g", .escape, "o", "l", "k", ";", "K", ":"], action: { press in
                 Router.s.stateTree.run(.inputKey(press.key, press.modifiers))
-                return .handled
-            })
-            .onKeyPress(KeyEquivalent("k"), action: {
-                Repo.s.mutate({ s in
-                    s.renderingCamera.pos += s.renderingCamera.rot.left.c3()
-                })
-                return .handled
-            })
-            .onKeyPress(";", action: {
-                Repo.s.mutate({ s in
-                    s.renderingCamera.pos += s.renderingCamera.rot.right.c3()
-                })
-                return .handled
-            })
-            .onKeyPress("K", action: {
-                guard let target = camTarget else { return .ignored }
-                Repo.s.mutate({ s in
-                    s.renderingCamera.orbit(target: target, delta: -1)
-                })
-                return .handled
-            })
-            .onKeyPress(":", action: {
-                guard let target = camTarget else { return .ignored }
-                Repo.s.mutate({ s in
-                    s.renderingCamera.orbit(target: target, delta: +1)
-                })
-                return .handled
-            })
-            .onKeyPress("o", action: {
-                Repo.s.mutate({ s in
-                    s.renderingCamera.pos += [0, 1, 0].toCVec3()
-                })
-                return .handled
-            })
-            .onKeyPress("l", action: {
-                Repo.s.mutate({ s in
-                    s.renderingCamera.pos += [0, -1, 0].toCVec3()
-                })
                 return .handled
             })
         }

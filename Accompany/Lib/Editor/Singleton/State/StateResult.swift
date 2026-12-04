@@ -9,8 +9,7 @@
 import SwiftUI
 
 enum StateResult {
-    case pop     // 處理完了，退一層就停
-    case bubble  // 我不該在這，退一層並把事件交給父節點
+    case pop(_ eatInput: Bool)
     case stay
-    case next(StateChain)
+    case chain(StateChain)
 }

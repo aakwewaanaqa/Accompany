@@ -10,56 +10,75 @@ import SwiftUI
 
 extension StateChain {
     func guarder(_ predicate : @escaping () -> Bool) -> StateChain {
-        StateChain { p in
+        let copied = body
+        body = { p in
             if predicate() {
-                return self.body(p)
+                return copied(p)
             }
-            return .bubble
+            return .pop(false)
         }
+        return self
     }
     
     func onKeyToPop(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), onPop : @escaping () -> Void) -> StateChain {
-        return StateChain { p in
+        let copied = body
+        body = { p in
             switch p {
             case .inputKey(key, mod):
                 onPop()
-                return .pop
-            default: return self.body(p)
+                return .pop(true)
+            default: return copied(p)
             }
         }
+        return self
     }
     
-    func onKey(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), @StateBuilder _ next : () -> [StateChain]) -> StateChain {
-        let next = StateChain.seq(next)
-        return StateChain { p in
+    func onKey(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), @StateBuilder _ next : @escaping () -> [StateChain]) -> StateChain {
+        let copied = body
+        body = { p in
             switch p {
-            case .inputKey(key, mod): return .next(next)
-            default: return self.body(p)
+            case .inputKey(key, mod):
+                guard let chain = StateChain.callChains(p, next())
+                else { return copied(p) }
+                return .chain(chain)
+            default: return copied(p)
             }
         }
+        return self
     }
     
-    func onPredict(_ predicate : @escaping () -> Bool, @StateBuilder next : () -> [StateChain]) -> StateChain {
-        let next = StateChain.seq(next)
-        return StateChain { p in
-            if predicate() { return .next(next) }
-            return self.body(p)
+    func onKeyCall(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), _ onTrigger : @escaping () -> Void) -> StateChain {
+        let copied = body
+        body = { p in
+            switch p {
+            case .inputKey(key, mod) : onTrigger(); return copied(p)
+            default                  : return copied(p)
             }
+        }
+        return self
+    }
+    
+    func onPredict(_ predicate : @escaping () -> Bool,  @StateBuilder next : @escaping () -> [StateChain]) -> StateChain {
+        let copied = body
+        body = { p in
+            guard
+                predicate(),
+                let chain = StateChain.callChains(p, next())
+            else { return copied(p) }
+            return .chain(chain)
+        }
+        return self
     }
             
-    static func seq(@StateBuilder _ chains : () -> [StateChain]) -> StateChain {
-        seq(chains())
-    }
-
-    static func seq(_ chains : [StateChain]) -> StateChain {
-        if chains.count == 1 { return chains[0] }
-        return StateChain { e in
-            for c in chains {
-                let r = c.body(e)
-                if case .bubble = r { continue }
-                return r
+    private static func callChains(_ p : StatePulseType, _ chains : [StateChain]) -> StateChain? {
+        for chain in chains {
+            let r = chain.body(p)
+            switch r {
+            case .pop          : continue
+            case .stay         : return chain
+            case .chain(let c) : return c
             }
-            return .bubble
         }
+        return nil
     }
 }

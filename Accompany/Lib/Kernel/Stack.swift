@@ -14,6 +14,7 @@ struct Stack<T> {
         array.append(t)
     }
     
+    @discardableResult
     mutating func pop() -> T? {
         guard array.count > 0 else { return nil }
         return array.removeLast()
