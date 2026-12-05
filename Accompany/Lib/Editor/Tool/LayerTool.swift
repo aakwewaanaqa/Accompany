@@ -11,7 +11,7 @@ import SwiftUI
 @Observable
 final class LayerTool : Tool {
     var selectionSet   : Set<IdH<StageNode>> = []
-    var stage          : Stage           { Repo.s.stage }
+    var stage          : Stage           { Repo.s.getStage() }
     var selected       : IdH<StageNode>? { selectionSet.first }
             
     struct Window : View {
@@ -34,15 +34,15 @@ final class LayerTool : Tool {
     /// One node; recurses into its children with a DisclosureGroup.
     struct NodeRow : View {
         let node  : IdH<StageNode>
-        var tool  : LayerTool { Router.s.layer3 }
-        var stage : Stage     { Repo.s.stage }
+        var tool  : LayerTool { Router.s.layerTool }
+        var stage : Stage     { Repo.s.getStage() }
 
         @ViewBuilder
         var nameLabel : some View {
             if let name = node.get()?.name {
                 let isMe = tool.selectionSet.contains(where: { $0.id == node.id })
                 Button {
-                    Router.s.layer3.selectionSet = [node]
+                    Router.s.layerTool.selectionSet = [node]
                     Repo.s.mutate({ f in })
                 } label: {
                     Text(name)

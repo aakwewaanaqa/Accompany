@@ -31,7 +31,7 @@ struct StageNode : Identifiable, StageObject {
 @MainActor
 extension StageNode {
     private var stage : Stage {
-        Repo.s.stage
+        Repo.s.getStage()
     }
 
     var toWorldMtrx : CVec4x4<Space.Model, Space.World> {

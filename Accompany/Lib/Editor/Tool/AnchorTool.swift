@@ -9,45 +9,44 @@ import SwiftUI
 
 @MainActor
 final class AnchorTool : Tool {
-    static let selectSensitivity : Double              = 20
+    static let selectSensitivity : Double = 30
     
-    var layerSelectedShapes      : [AnchorRenderable]  {
-        Router.s.layer3.selectionSet.compactMap({
+    var layerSelectedShapes : [AnchorRenderable]  {
+        Router.s.layerTool.selectionSet.compactMap({
             $0.get()?.shape?.get() as? AnchorRenderable
         })
     }
-    var renderedAnchors          : [RenderedAnchor]    = []
-    var selectionSet             : Set<RenderedAnchor> = []
-    var selected                 : RenderedAnchor?     {
-        get { selectionSet.first }
-        set {
-            guard let newValue = newValue
-            else {
-                selectionSet = []
-                return
-            }
-            selectionSet = [newValue]
-        }
-    }
-    var hasSelection             : Bool                { !selectionSet.isEmpty }
-    var isSingleSelection        : Bool                { selectionSet.count == 1 }
-    var isMultiSelection         : Bool                { selectionSet.count > 1  }
     
-    func hasSelected   (_ id: UUID) -> Bool {
-        return selectionSet.map({ $0.id }).contains(where: { $0 == id })
+    var renderedAnchors : [RenderedAnchor] = []
+    var selectionIds : Set<UUID> = []
+    var selectionSet : Set<RenderedAnchor> {
+        Set(renderedAnchors.filter({ selectionIds.contains($0.id) }))
     }
+    var selected : RenderedAnchor? {
+        get { selectionSet.first }
+        set { selectionIds = newValue.map({ [$0.id] }) ?? [] }
+    }
+    var hasSelection : Bool { !selectionIds.isEmpty }
+    var isSingleSelection : Bool { selectionIds.count == 1 }
+    var isMultiSelection : Bool { selectionIds.count > 1  }
+
+    func hasSelected (_ id: UUID) -> Bool {
+        return selectionIds.contains(id)
+    }
+    
     func clearSelection() -> Void {
-        selectionSet = []
+        selectionIds = []
         Repo.s.mutate({ _ in })
     }
-    func renderAnchors (_ ctx: GraphicsContext, _ size: CGSize) -> Void {
+    
+    func renderAnchors (_ ctx: GraphicsContext) -> Void {
         renderedAnchors = layerSelectedShapes.compactMap({
-            $0.renderAnchors(ctx, size)
+            $0.renderAnchors(ctx)
         }).flatMap({ $0 })
     }
-    func tap           (_ p: CVec2<Space.Canvas>) -> Void {
+    
+    func tap (_ p: CVec2<Space.Canvas>) -> Void {
         defer { Repo.s.mutate({ _ in }) }
-        
         
         if isSingleSelection {
             selected =
@@ -60,7 +59,7 @@ final class AnchorTool : Tool {
         if isMultiSelection {
             selected =
                 renderedAnchors
-                .drop(while: { a in selectionSet.contains(a)})
+                .drop(while: { a in selectionIds.contains(a.id) })
                 .first(where: { a in a.pos.dist(p) <= Self.selectSensitivity })
             return
         }
@@ -69,31 +68,5 @@ final class AnchorTool : Tool {
             renderedAnchors
             .first(where: { a in a.pos.dist(p) <= Self.selectSensitivity })
         return
-    }
-    
-    var state : ToolState = ToolState()
-    
-    struct ToolState {
-        func beginDragging() {
-            
-        }
-        
-        enum Mode {
-            case drag(ToolState.Mode.DragMode)
-            case rotate
-            case scale
-            
-            enum DragMode {
-                case cameraPlane
-                case world(DragMode.Axis)
-                
-                enum Axis {
-                    case x
-                    case y
-                    case z
-                }
-            }
-        }
-        
     }
 }

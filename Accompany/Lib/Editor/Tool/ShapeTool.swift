@@ -10,12 +10,12 @@ import SwiftUI
 @MainActor
 final class ShapeTool : Tool {
     var shownShapes : [ShapeRenderable] {
-        Repo.s.stage.nodes.compactMap({ $0.shape?.get() as? ShapeRenderable })
+        Repo.s.getStage().nodes.compactMap({ $0.shape?.get() as? ShapeRenderable })
     }
     
-    func renderShapes (_ ctx: GraphicsContext, _ size: CGSize) -> Void {
+    func renderShapes (_ ctx: GraphicsContext) -> Void {
         let _ = shownShapes.compactMap({ s in
-            s.renderShape(ctx, size)
+            s.renderShape(ctx)
         }).flatMap({ $0 })
     }
 }

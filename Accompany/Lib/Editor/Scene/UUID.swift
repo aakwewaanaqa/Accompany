@@ -12,7 +12,7 @@ struct UUIDHandle<T> : Hashable, Identifiable {
     var id : UUID
     
     func get () -> T? {
-        Repo.s.stage.objects.first(where: { $0.id == id }) as? T
+        Repo.s.getStage().objects.first(where: { $0.id == id }) as? T
     }
     
     @discardableResult
@@ -40,7 +40,7 @@ struct ReadOnlyUUIDHandle<T> : Hashable, Identifiable {
     var id : UUID
     
     func get () -> T? {
-        Repo.s.stage.objects.first(where: { $0.id == id }) as? T
+        Repo.s.getStage().objects.first(where: { $0.id == id }) as? T
     }
 }
 

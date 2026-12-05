@@ -43,12 +43,12 @@ struct RenderedAnchor : Identifiable, Hashable {
         return true
     }
     
-    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>, _ size: CGSize) {
+    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>) {
         guard let worldPos    = getWorldPos() else { return }
-        let cam               = Repo.s.stage.renderingCamera
+        let cam               = Repo.s.getStage().renderingCamera
         let normal            = (cam.pos - worldPos).normalize
         let plane             = Plane(origin: worldPos.raw, normal: normal.raw)
-        let ray               = cam.ray(newValue.cg.toProjection(size))
+        let ray               = cam.ray(newValue.cg.toProjection())
         guard let newWorldPos = ray.intersect(plane) else { return }
         self.setByWorldPos(newWorldPos.c3())
     }

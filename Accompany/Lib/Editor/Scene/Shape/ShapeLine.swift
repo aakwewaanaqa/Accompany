@@ -8,11 +8,6 @@
 import Foundation
 import SwiftUI
 
-struct RenderParam {
-    var style : CShapeStyle
-    var ctx   : GraphicsContext
-}
-
 @MainActor
 struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderable {
     var id           : UUID = UUID()
@@ -22,15 +17,15 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
     var anchorB      : IdH<ShapeAnchor>
     var style        : CShapeStyle = CShapeStyle()
         
-    func renderShape (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> [Path] {
+    func renderShape (_ ctx: GraphicsContext) -> [Path] {
         guard
             let node     = node,
             let mtrx     = node.get()?.toViewMtrx,
             let dataA    = anchorA.get()?.pos,
             let dataB    = anchorB.get()?.pos,
-            case let cam = Repo.s.stage.renderingCamera,
-            let a        = dataA.toCanvas(mtrx, cam, canvasSize),
-            let b        = dataB.toCanvas(mtrx, cam, canvasSize)
+            case let cam = Repo.s.getStage().renderingCamera,
+            let a        = dataA.toCanvas(mtrx, cam),
+            let b        = dataB.toCanvas(mtrx, cam)
         else { return [] }
 
         let path = Path { p in
@@ -48,15 +43,15 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
         return [path]
     }
     
-    func renderAnchors (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> [RenderedAnchor] {
+    func renderAnchors (_ ctx: GraphicsContext) -> [RenderedAnchor] {
         guard
             let node     = node,
             let mtrx     = node.get()?.toViewMtrx,
             let dataA    = anchorA.get()?.pos,
             let dataB    = anchorB.get()?.pos,
-            case let cam = Repo.s.stage.renderingCamera,
-            let a        = dataA.toCanvas (mtrx, cam, canvasSize),
-            let b        = dataB.toCanvas (mtrx, cam, canvasSize)
+            case let cam = Repo.s.getStage().renderingCamera,
+            let a        = dataA.toCanvas (mtrx, cam),
+            let b        = dataB.toCanvas (mtrx, cam)
         else { return [] }
         
         let aHandle     = Path { p in p.drawDiamondHandle(a) }

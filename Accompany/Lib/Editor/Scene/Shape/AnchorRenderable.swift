@@ -10,5 +10,5 @@ import SwiftUI
 
 @MainActor
 protocol AnchorRenderable {
-    func renderAnchors (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> [RenderedAnchor]
+    func renderAnchors (_ ctx: GraphicsContext) -> [RenderedAnchor]
 }

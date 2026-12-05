@@ -67,10 +67,15 @@ extension CVec3 where S == Space.NED {
 }
 
 extension CVec3 where S == Space.Model {
-    func toCanvas(_ mtrx: CVec4x4<Space.Model, Space.View>, _ cam: Camera, _ canvasSize: CGSize) -> CVec2<Space.Canvas>? {
-        let a = mtrx.transformPoint(self)
-        guard let b = cam.toProjection(a) else { return nil }
-        let c = b.toCanvas(canvasSize)
+    @MainActor
+    func toCanvas(_ mtrx: CVec4x4<Space.Model, Space.View>, _ cam: Camera) -> CVec2<Space.Canvas>? {
+        let a       = mtrx.transformPoint(self)
+        
+        guard let b = cam.toProjection(a)
+        else { return nil }
+        
+        let size    = Router.s.canvasTool.size
+        let c       = b.toCanvas(size)
         return c
     }
 }

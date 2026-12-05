@@ -10,5 +10,5 @@ import SwiftUI
 
 @MainActor
 protocol ShapeRenderable {
-    func renderShape (_ ctx: GraphicsContext, _ canvasSize: CGSize) -> [Path]
+    func renderShape (_ ctx: GraphicsContext) -> [Path]
 }

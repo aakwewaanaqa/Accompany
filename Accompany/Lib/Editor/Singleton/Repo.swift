@@ -13,12 +13,21 @@ import Observation
 final class Repo {
     static let s = Repo()
 
-    @ObservationIgnored
-    private(set) var stage     : Stage = Stage()
+    @ObservationIgnored private var stage      : Stage = Stage()
+    @ObservationIgnored private var isMutating : Bool  = false
     private(set) var dirtiness : Dirtiness = Dirtiness()
+
+    /// mutate 期間讀 stage（handle.get / set 都算）會撞 exclusivity；先在這裡擋下，訊息比較好懂。
+    func getStage() -> Stage {
+        assert(!isMutating, "mutate 裡不能 getStage()（含 handle.get/set）：先在 mutate 外讀好")
+        return stage
+    }
 
     /// 改 stage 的唯一入口：改完標髒、通知 tools。
     func mutate(_ f: (inout Stage) -> Void) {
+        assert(!isMutating, "mutate 不能巢狀：先在外面讀好，再進 mutate 寫")
+        isMutating = true
+        defer { isMutating = false }
         f(&stage)
         dirtiness.setDirty()
     }

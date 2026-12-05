@@ -47,16 +47,6 @@ extension StateChain {
         return self
     }
     
-    func onKeyCall(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), _ onTrigger : @escaping () -> Void) -> StateChain {
-        let copied = body
-        body = { p in
-            switch p {
-            case .inputKey(key, mod) : onTrigger(); return copied(p)
-            default                  : return copied(p)
-            }
-        }
-        return self
-    }
     
     func onPredict(_ predicate : @escaping () -> Bool,  @StateBuilder next : @escaping () -> [StateChain]) -> StateChain {
         let copied = body

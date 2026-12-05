@@ -59,11 +59,6 @@ struct Camera {
         return Vec2(x: focal * v.x / depth, y: -focal * v.y / depth).c2()
     }
 
-    func toCanvasCG(_ p: CVec3<Space.World>, _ size: CGSize) -> CGPoint? {
-        let v = toView(p)
-        return -v.z > near ? toProjection(v)?.toCanvas(size).toCG() : nil
-    }
-
     func ray(_ p: CVec2<Space.Projection>) -> Ray {
         Ray(origin: pos.raw,
             direction: forward.raw + right.raw * (p.x / focal) - up.raw * (p.y / focal))

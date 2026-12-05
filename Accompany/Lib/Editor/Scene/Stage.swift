@@ -29,9 +29,9 @@ extension Stage {
     struct Window : View {
         @FocusState var focusingWindow : String?
         
-        var stage     : Stage { Repo.s.stage }
+        var stage     : Stage { Repo.s.getStage() }
         var camTarget : CVec3<Space.World>? {
-            guard let targetNode = Router.s.layer3.selected?.get()
+            guard let targetNode = Router.s.layerTool.selected?.get()
             else { return [0, 0, 0].toCVec3() }
             return targetNode.worldPos
         }
@@ -83,8 +83,10 @@ extension Stage {
         var viewport: some View {
             Canvas { ctx, size in
                 let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
-                let _ = Router.s.shapeTool.renderShapes(ctx, size)
-                let _ = Router.s.anchorTool.renderAnchors(ctx, size)
+                let _ = Router.s.shapeTool.renderShapes(ctx)
+                let _ = Router.s.anchorTool.renderAnchors(ctx)
+                
+                Router.s.canvasTool.size = CVec2(raw: [size.width, size.height])
             }
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
                 Router.s.focusTool.focusing = newValue
@@ -102,7 +104,8 @@ extension Stage {
                 dump(EventModifiers.shift.intersection(new))
             }
             .onKeyPress(keys: ["g", .escape, "o", "l", "k", ";", "K", ":"], action: { press in
-                Router.s.stateTree.run(.inputKey(press.key, press.modifiers))
+                // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
+                Router.s.stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))
                 return .handled
             })
         }
