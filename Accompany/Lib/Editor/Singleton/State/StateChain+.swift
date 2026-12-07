@@ -20,13 +20,13 @@ extension StateChain {
         return self
     }
     
-    func onKeyToPop(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), onPop : @escaping () -> Void) -> StateChain {
+    func onKeyToPop(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), eat : Bool = true, onPop : @escaping () -> Void = {}) -> StateChain {
         let copied = body
         body = { p in
             switch p {
             case .inputKey(key, mod):
                 onPop()
-                return .pop(true)
+                return .pop(eat)
             default: return copied(p)
             }
         }
@@ -47,6 +47,19 @@ extension StateChain {
         return self
     }
     
+    func onCursorMove(_ onMove : @escaping (CVec2<Space.Canvas>) -> Void) -> StateChain {
+        let copied = body
+        body = { p in
+            switch p {
+            case .cursorMove(let delta):
+                onMove(delta)
+                return .stay
+            default: return copied(p)
+            }
+        }
+        return self
+
+    }
     
     func onPredict(_ predicate : @escaping () -> Bool,  @StateBuilder next : @escaping () -> [StateChain]) -> StateChain {
         let copied = body

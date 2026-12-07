@@ -51,6 +51,8 @@ struct CVec2<S> {
     func dist (_ b: CVec2<S>) -> Double {
         (self - b).length
     }
+    
+    static var zero : CVec2 { CVec2(raw: [0, 0]) }
 }
 
 // Projection 是畫面中心為原點、Canvas 是左上角為原點：跟 camera 打交道用前者，畫圖、滑鼠用後者。

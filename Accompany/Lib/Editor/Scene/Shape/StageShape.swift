@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import simd
 
 @MainActor
 protocol StageShape : StageObject {
@@ -43,12 +44,16 @@ struct RenderedAnchor : Identifiable, Hashable {
         return true
     }
     
-    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>) {
+    /// 把畫面上的點打回 3D：穿過 anchor 的平面跟視線求交。
+    /// normal = nil → 正對相機的平面（自由拖曳）；給了 → 鎖在那個平面上（Shift+軸）
+    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>, normal: CVec3<Space.World>? = nil) {
         guard let worldPos    = getWorldPos() else { return }
-        let cam               = Repo.s.getStage().renderingCamera
-        let normal            = (cam.pos - worldPos).normalize
-        let plane             = Plane(origin: worldPos.raw, normal: normal.raw)
+        let cam               = Repo.s.getStage().editorCamera
+        let n                 = normal ?? (cam.pos - worldPos).normalize
+        let plane             = Plane(origin: worldPos.raw, normal: n.raw)
         let ray               = cam.ray(newValue.cg.toProjection())
+        // 平面快要側對相機時，交點會飛到很遠，乾脆不動
+        guard abs(simd_normalize(ray.direction).dot(simd_normalize(n.raw))) > 0.05 else { return }
         guard let newWorldPos = ray.intersect(plane) else { return }
         self.setByWorldPos(newWorldPos.c3())
     }

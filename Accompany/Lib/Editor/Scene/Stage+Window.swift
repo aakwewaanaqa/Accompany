@@ -72,7 +72,7 @@ extension Stage {
                 let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
                 // 先組好這一幀的 context 再畫，不然畫的時候拿到的是上一幀的 size
                 Router.s.canvasTool.rc = RenderContext(
-                    camera : stage.renderingCamera,
+                    camera : stage.editorCamera,
                     size   : CVec2(raw: [size.width, size.height]),
                     env    : ctx.environment,
                     focus  : camTarget ?? [0, 0, 0].toCVec3()
@@ -92,9 +92,12 @@ extension Stage {
                     Router.s.stateTree.run(.pulse)
                 }
             )
-            .onModifierKeysChanged() { old, new in
-                dump(EventModifiers.shift.intersection(new))
-            }
+            .onContinuousHover(perform: { phase in
+                switch phase {
+                case .active(let cg): Router.s.canvasTool.setCursor(cg.toCVec2(Space.Canvas.self))
+                case .ended: Router.s.canvasTool.setCursor(nil)
+                }
+            })
             .onKeyPress(keys: Router.listenedKeys, action: { press in
                 // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
                 Router.s.stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))

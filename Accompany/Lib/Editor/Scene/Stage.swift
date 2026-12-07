@@ -10,8 +10,8 @@ import SwiftUI
 
 @MainActor
 struct Stage {
-    var objects         : [any StageObject] = Primitives.stagePrimitives
-    var renderingCamera : Camera            = Camera()
+    var objects      : [any StageObject] = Primitives.stagePrimitives
+    var editorCamera : Camera            = Camera()
     
     var nodes : [StageNode] {
         objects.compactMap({ $0 as? StageNode })

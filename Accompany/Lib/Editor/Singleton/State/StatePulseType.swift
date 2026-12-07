@@ -9,7 +9,7 @@
 import SwiftUI
 
 enum StatePulseType {
-    case focusChanged(String)
     case pulse
     case inputKey(KeyEquivalent, EventModifiers)
+    case cursorMove(CVec2<Space.Canvas>)
 }

@@ -51,7 +51,7 @@ extension StageNode {
             at = parent
             result = at.transform.toParentMtrx <* result
         }
-        result = stage.renderingCamera.view <* result
+        result = stage.editorCamera.view <* result
         return result.c4()
     }
 }

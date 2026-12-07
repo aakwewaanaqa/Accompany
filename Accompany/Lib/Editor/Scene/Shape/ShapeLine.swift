@@ -23,7 +23,7 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
             let mtrx     = node.get()?.toViewMtrx,
             let dataA    = anchorA.get()?.pos,
             let dataB    = anchorB.get()?.pos,
-            case let cam = Repo.s.getStage().renderingCamera,
+            case let cam = Repo.s.getStage().editorCamera,
             let a        = dataA.toCanvas(mtrx, cam),
             let b        = dataB.toCanvas(mtrx, cam)
         else { return [] }
