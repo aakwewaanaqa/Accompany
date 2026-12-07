@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct AccompanyApp: App {
+struct AccompanyApp: App {    
     var body: some Scene {
         WindowGroup {
             Stage.Window()

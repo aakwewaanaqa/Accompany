@@ -1,11 +1,11 @@
 //
-//  CShapeStyle.swift
+//  CArtStyle.swift
 //  Accompany
 //
 //  Created by 鄭小馬 on 2026/11/26.
 //
 
-struct CShapeStyle : Hashable {
+struct CArtStyle : Hashable {
     var strokeColor : CColor = HueCrown.black
     var fillColor   : CColor = HueCrown.white
     var strokeWidth : Double = 1
@@ -17,23 +17,23 @@ struct CShapeStyle : Hashable {
     }
 }
 
-extension CShapeStyle {
-    static func redLine (_ width: Double = 1) -> CShapeStyle {
-        CShapeStyle(
+extension CArtStyle {
+    static func redLine (_ width: Double = 1) -> CArtStyle {
+        CArtStyle(
             HueCrown.red,
             HueCrown.white,
             width
         )
     }
-    static func greenLine (_ width: Double = 1) -> CShapeStyle {
-        CShapeStyle(
+    static func greenLine (_ width: Double = 1) -> CArtStyle {
+        CArtStyle(
             HueCrown.green,
             HueCrown.white,
             width
         )
     }
-    static func blueLine (_ width: Double = 1) -> CShapeStyle {
-        CShapeStyle(
+    static func blueLine (_ width: Double = 1) -> CArtStyle {
+        CArtStyle(
             HueCrown.blue,
             HueCrown.white,
             width

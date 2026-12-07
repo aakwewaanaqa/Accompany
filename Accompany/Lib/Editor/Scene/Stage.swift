@@ -10,7 +10,7 @@ import SwiftUI
 
 @MainActor
 struct Stage {
-    var objects         : [any StageObject] = Primitives.axes
+    var objects         : [any StageObject] = Primitives.stagePrimitives
     var renderingCamera : Camera            = Camera()
     
     var nodes : [StageNode] {
@@ -21,93 +21,5 @@ struct Stage {
             .compactMap({ $0 as? StageNode })
             .filter({ $0.isRoot })
             .compactMap({ $0.idh })
-    }
-}
-
-@MainActor
-extension Stage {
-    struct Window : View {
-        @FocusState var focusingWindow : String?
-        
-        var stage     : Stage { Repo.s.getStage() }
-        var camTarget : CVec3<Space.World>? {
-            guard let targetNode = Router.s.layerTool.selected?.get()
-            else { return [0, 0, 0].toCVec3() }
-            return targetNode.worldPos
-        }
-
-        var body: some View {
-            let _ = Repo.s.dirtiness   // 登記依賴：mutate 後整個 body 重跑
-            NavigationSplitView { sidebar } detail: {
-                let _ = Router.s.stateTree
-                let tag = Router.s.stateTag
-
-                viewport
-                Text(tag).padding(4).id(tag)
-            }
-        }
-
-        var sidebar: some View {
-            VStack(alignment: .leading) {
-                HStack {
-                    let _ = Router.s.stateTree
-                    Image(systemName: "plus")
-                }
-                .padding(.init(top: 0, leading: 4, bottom: 4, trailing: 0))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    Repo.s.mutate { s in
-                        var node   = StageNode()
-                        let achorA = ShapeAnchor([50, 50, 0])
-                        let achorB = ShapeAnchor([-50, 0, 0])
-                        let shape  = ShapeLine(
-                            node: node.idh,
-                            anchorA: achorA.idh,
-                            anchorB: achorB.idh,
-                        )
-                        node.shape = IdH(id: shape.id)
-                        s.objects.append(contentsOf: [
-                            node,
-                            achorA,
-                            achorB,
-                            shape
-                        ] as [any StageObject])
-                    }
-                }
-                Divider()
-                LayerTool.Window(stage: stage).padding().frame(maxHeight: .infinity)
-            }.padding()
-        }
-
-        var viewport: some View {
-            Canvas { ctx, size in
-                let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
-                let _ = Router.s.shapeTool.renderShapes(ctx)
-                let _ = Router.s.anchorTool.renderAnchors(ctx)
-                
-                Router.s.canvasTool.size = CVec2(raw: [size.width, size.height])
-            }
-            .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
-                Router.s.focusTool.focusing = newValue
-            }
-            .focusable()
-            .focused($focusingWindow, equals: "stage.detail.canvas")
-            .gesture(
-                SpatialTapGesture().onEnded { event in
-                    let p = event.location.toCVec2(Space.Canvas.self)
-                    Router.s.anchorTool.tap(p)
-                    Router.s.stateTree.run(.pulse)
-                }
-            )
-            .onModifierKeysChanged() { old, new in
-                dump(EventModifiers.shift.intersection(new))
-            }
-            .onKeyPress(keys: ["g", .escape, "o", "l", "k", ";", "K", ":"], action: { press in
-                // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
-                Router.s.stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))
-                return .handled
-            })
-        }
     }
 }

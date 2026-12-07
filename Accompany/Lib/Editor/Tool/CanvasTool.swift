@@ -6,5 +6,7 @@
 //
 
 final class CanvasTool {
-    var size : CVec2<Space.Canvas> = CVec2(raw: [0, 0])
+    var rc : RenderContext = RenderContext()
+
+    var size : CVec2<Space.Canvas> { rc.size }
 }

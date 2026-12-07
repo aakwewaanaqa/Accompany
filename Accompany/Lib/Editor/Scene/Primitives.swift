@@ -7,6 +7,14 @@
 
 enum Primitives {
     @MainActor
+    static var stagePrimitives : [any StageObject] {
+        var result : [any StageObject] = []
+        result += grids
+        result += axes
+        return result
+    }
+    
+    @MainActor
     static var axes : [any StageObject] {
         let anchorO  = ShapeAnchor(true, [0, 0, 0])
 
@@ -17,7 +25,7 @@ enum Primitives {
             node: xNode.idh,
             anchorA: anchorO.idh,
             anchorB: xAnchorB.idh,
-            style: CShapeStyle(HueCrown.red)
+            style: CArtStyle(HueCrown.red)
         )
         xNode.shape = IdH(id: xShape.id)
         
@@ -28,7 +36,7 @@ enum Primitives {
             node: yNode.idh,
             anchorA: anchorO.idh,
             anchorB: yAnchorB.idh,
-            style: CShapeStyle(HueCrown.green)
+            style: CArtStyle(HueCrown.green)
         )
         yNode.shape = IdH(id: yShape.id)
         
@@ -39,7 +47,7 @@ enum Primitives {
             node: zNode.idh,
             anchorA: anchorO.idh,
             anchorB: zAnchorB.idh,
-            style: CShapeStyle(HueCrown.blue)
+            style: CArtStyle(HueCrown.blue)
         )
         zNode.shape = IdH(id: zShape.id)
         
@@ -58,5 +66,51 @@ enum Primitives {
             zAnchorB,
             zShape
         ]
+    }
+    
+    @MainActor
+    static var grids : [any StageObject] {
+        func line (_ a : Vec3, _ b : Vec3, _ alpha : Double) -> [any StageObject] {
+            var node    = StageNode(editorHidden: true, name: "")
+            let anchorA = ShapeAnchor(true, a)
+            let anchorB = ShapeAnchor(true, b)
+            let shape   = ShapeLine(
+                editorHidden: true,
+                node: node.idh,
+                anchorA: anchorA.idh,
+                anchorB: anchorB.idh,
+                style: CArtStyle(CColor(raw: [0, 0, 0, alpha]))
+            )
+            node.shape = IdH(id: shape.id)
+            return [
+                node,
+                anchorA,
+                anchorB,
+                shape
+            ]
+        }
+        
+        let max = 100
+        let min = -100
+        let step = 2
+        let f   = min / step
+        let t   = max / step
+        
+        var result : [any StageObject] = []
+        for i in f...t {
+            let i     = Double(i)
+            let v     = i * Double(step)
+            let alpha = v.truncatingRemainder(dividingBy: 10) == 0 ? 0.2 : 0.1
+            let objs  = line([v, 0, Double(min)], [v, 0, Double(max)], alpha)
+            result += objs
+        }
+        for i in f...t {
+            let i    = Double(i)
+            let v    = i * Double(step)
+            let alpha = v.truncatingRemainder(dividingBy: 10) == 0 ? 0.2 : 0.1
+            let objs = line([Double(min), 0, v], [Double(max), 0, v], alpha)
+            result += objs
+        }
+        return result
     }
 }

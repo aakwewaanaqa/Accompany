@@ -17,10 +17,10 @@ final class Router {
     let shapeTool  = ShapeTool()
     let focusTool  = FocusTool()
     let canvasTool = CanvasTool()
-
+    
     var stateTag  : String = ""
     var stateTree = StateTree()
-            
+
     private init() {
         stateTree = StateTree {
             StateChain { self.stateTag = "cameraControlling" }

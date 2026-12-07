@@ -15,7 +15,7 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
     var node         : IdH<StageNode>?
     var anchorA      : IdH<ShapeAnchor>
     var anchorB      : IdH<ShapeAnchor>
-    var style        : CShapeStyle = CShapeStyle()
+    var style        : CArtStyle = CArtStyle()
         
     func renderShape (_ ctx: GraphicsContext) -> [Path] {
         guard
@@ -45,48 +45,59 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
     
     func renderAnchors (_ ctx: GraphicsContext) -> [RenderedAnchor] {
         guard
-            let node     = node,
-            let mtrx     = node.get()?.toViewMtrx,
-            let dataA    = anchorA.get()?.pos,
-            let dataB    = anchorB.get()?.pos,
-            case let cam = Repo.s.getStage().renderingCamera,
-            let a        = dataA.toCanvas (mtrx, cam),
-            let b        = dataB.toCanvas (mtrx, cam)
+            let node         = node,
+            let mtrx         = node.get()?.toWorldMtrx,
+            let modelA       = anchorA.get()?.pos,
+            let modelB       = anchorB.get()?.pos,
+            case let worldA  = mtrx.transformPoint(modelA),
+            case let worldB  = mtrx.transformPoint(modelB),
+            case let siseonA = Router.s.canvasTool.rc.siseon(worldA),
+            case let siseonB = Router.s.canvasTool.rc.siseon(worldB),
+            let canvA = siseonA.canv,
+            let canvB = siseonB.canv
         else { return [] }
         
-        let aHandle     = Path { p in p.drawDiamondHandle(a) }
-        let bHandle     = Path { p in p.drawDiamondHandle(b) }
+        let aHandle     = Path { p in p.drawDiamondHandle(canvA) }
+        let bHandle     = Path { p in p.drawDiamondHandle(canvB) }
+        let handle      = Router.s.canvasTool.rc.style(HandleRendering.handleStyle)
+        let selected    = Router.s.canvasTool.rc.style(HandleRendering.selectedHandleStyle)
+        let fadeA       = Router.s.canvasTool.rc.fade(siseonA)
+        let fadeB       = Router.s.canvasTool.rc.fade(siseonB)
         let strokeStyle = StrokeStyle(
             lineWidth : style.strokeWidth,
             lineCap   : .round,
             lineJoin  : .round)
         
+        let rc          = Router.s.canvasTool.rc
+        ctx.drawDropLine(siseonA, rc, handle.strokeColor.color)
+        ctx.drawDropLine(siseonB, rc, handle.strokeColor.color)
+
         if Router.s.anchorTool.hasSelected (anchorA.id) {
-            ctx.fill (aHandle, with : .color(HandleRendering.selectedHandleColor))
+            ctx.fill (aHandle, with : .color(selected.fillColor.color.opacity(fadeA)))
         }
         if Router.s.anchorTool.hasSelected (anchorB.id) {
-            ctx.fill (bHandle, with : .color(HandleRendering.selectedHandleColor))
+            ctx.fill (bHandle, with : .color(selected.fillColor.color.opacity(fadeB)))
         }
         
         ctx.stroke (
             aHandle,
-            with  : .color (HandleRendering.handleStyle.strokeColor.color),
+            with  : .color (handle.strokeColor.color.opacity(fadeA)),
             style : strokeStyle)
         ctx.stroke (
             bHandle,
-            with  : .color (HandleRendering.handleStyle.strokeColor.color),
+            with  : .color (handle.strokeColor.color.opacity(fadeB)),
             style : strokeStyle)
         
         return [
             RenderedAnchor (
                 anchor : anchorB,
-                pos : b,
+                pos : canvB,
                 worldPosProvider: node.readonly
             ),
             
             RenderedAnchor (
                 anchor : anchorA,
-                pos : a,
+                pos : canvA,
                 worldPosProvider: node.readonly
             ),
         ]

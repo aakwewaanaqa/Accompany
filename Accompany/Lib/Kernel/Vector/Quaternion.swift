@@ -10,6 +10,7 @@ extension Quat {
     
     // 跟 lookAt 同一套慣例：往 -Z 看（RealityKit），不是 Unity 的 +Z。
     var forward : Vec3 { self <* [0, 0, -1] }
+    var back    : Vec3 { -(self <* [0, 0, -1]) }
     var right   : Vec3 { self <* [1, 0, 0] }
     var left    : Vec3 { -(self <* [1, 0, 0]) }
     var up      : Vec3 { self <* [0, 1, 0] }
