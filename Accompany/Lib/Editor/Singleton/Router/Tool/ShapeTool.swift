@@ -13,9 +13,9 @@ final class ShapeTool : Tool {
         Repo.s.getStage().nodes.compactMap({ $0.shape?.get() as? ShapeRenderable })
     }
     
-    func renderShapes (_ ctx: GraphicsContext) -> Void {
+    func renderShapes (_ rc: RenderContext) -> Void {
         let _ = shownShapes.compactMap({ s in
-            s.renderShape(ctx)
+            s.renderShape(rc)
         }).flatMap({ $0 })
     }
 }

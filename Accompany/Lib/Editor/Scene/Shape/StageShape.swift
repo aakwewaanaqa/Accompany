@@ -48,7 +48,7 @@ struct RenderedAnchor : Identifiable, Hashable {
     /// normal = nil → 正對相機的平面（自由拖曳）；給了 → 鎖在那個平面上（Shift+軸）
     func setByCanvasPos (_ newValue: CVec2<Space.Canvas>, normal: CVec3<Space.World>? = nil) {
         guard let worldPos    = getWorldPos() else { return }
-        let cam               = Repo.s.getStage().editorCamera
+        let cam               = Router.s.canvasTool.camera
         let n                 = normal ?? (cam.pos - worldPos).normalize
         let plane             = Plane(origin: worldPos.raw, normal: n.raw)
         let ray               = cam.ray(newValue.cg.toProjection())

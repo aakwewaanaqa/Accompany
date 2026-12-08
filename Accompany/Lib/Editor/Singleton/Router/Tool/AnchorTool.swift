@@ -39,9 +39,9 @@ final class AnchorTool : Tool {
         Repo.s.mutate({ _ in })
     }
     
-    func renderAnchors (_ ctx: GraphicsContext) -> Void {
+    func renderAnchors (_ rc: RenderContext) -> Void {
         renderedAnchors = layerSelectedShapes.compactMap({
-            $0.renderAnchors(ctx)
+            $0.renderAnchors(rc)
         }).flatMap({ $0 })
     }
     
@@ -51,16 +51,18 @@ final class AnchorTool : Tool {
         if isSingleSelection {
             selected =
                 renderedAnchors
-                .drop(while: { a in a.id == selected?.id })
-                .first(where: { a in a.pos.dist(p) <= Self.selectSensitivity })
+                .first(where: { a in
+                    a.id != selected?.id && a.pos.dist(p) <= Self.selectSensitivity
+                })
             return
         }
         
         if isMultiSelection {
             selected =
                 renderedAnchors
-                .drop(while: { a in selectionIds.contains(a.id) })
-                .first(where: { a in a.pos.dist(p) <= Self.selectSensitivity })
+                .first(where: { a in
+                    !selectionIds.contains(a.id) && a.pos.dist(p) <= Self.selectSensitivity
+                })
             return
         }
         

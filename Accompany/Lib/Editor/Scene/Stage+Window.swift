@@ -12,7 +12,7 @@ import SwiftUI
 @MainActor
 extension Stage {
     @MainActor
-    struct Window : View {
+    struct ViewSection : View {
         @Environment(\.self) var env
         @FocusState var focusingWindow : String?
         
@@ -71,14 +71,15 @@ extension Stage {
             Canvas { ctx, size in
                 let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴
                 // 先組好這一幀的 context 再畫，不然畫的時候拿到的是上一幀的 size
-                Router.s.canvasTool.rc = RenderContext(
-                    camera : stage.editorCamera,
+                let rc = RenderContext(
+                    ctx    : ctx,
+                    camera : Router.s.canvasTool.camera,
                     size   : CVec2(raw: [size.width, size.height]),
-                    env    : ctx.environment,
                     focus  : camTarget ?? [0, 0, 0].toCVec3()
                 )
-                let _ = Router.s.shapeTool.renderShapes(ctx)
-                let _ = Router.s.anchorTool.renderAnchors(ctx)
+                Router.s.canvasTool.rc = rc
+                let _ = Router.s.shapeTool.renderShapes(rc)
+                let _ = Router.s.anchorTool.renderAnchors(rc)
             }
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
                 Router.s.focusTool.focusing = newValue

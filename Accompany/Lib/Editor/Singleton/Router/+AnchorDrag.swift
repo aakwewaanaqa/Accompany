@@ -22,6 +22,16 @@ extension Router {
                 selected.setByCanvasPos(selected.pos + delta)
             }
         }
+        .onCursorScroll { delta, mod in
+            // 沿「相機 → anchor」視線推遠／拉近：畫面位置不變，只改深度。
+            // 用倍率縮放距離：遠的推得快、近的推得慢，而且永遠不會穿過相機（距離恆 > 0）
+            let camPos = self.canvasTool.camera.pos
+            let scale  = pow(Router.scrollDepthRate, -delta.y)
+            self.anchorTool.selectionSet.forEach { selected in
+                guard let worldPos = selected.getWorldPos() else { return }
+                selected.setByWorldPos(camPos + (worldPos - camPos) * scale)
+            }
+        }
         .onKey("x") { self.axisDrag ("x", "x",  [1, 0, 0].toCVec3()) }
         .onKey("y") { self.axisDrag ("y", "y",  [0, 1, 0].toCVec3()) }
         .onKey("z") { self.axisDrag ("z", "z",  [0, 0, 1].toCVec3()) }
@@ -86,7 +96,8 @@ extension Router {
         return switchDragMode(chain, except: key)
     }
 
-    static let axisNudgeStep : Double = 1   // o / l 每按一下沿軸走幾個世界單位
+    static let scrollDepthRate : Double = 1.01   // scroll 每 1 point，距離乘幾倍；反了就改成 1/1.01
+    static let axisNudgeStep : Double = 1  // o / l 每按一下沿軸走幾個世界單位
 
     /// 鍵盤微調：所有選取的 anchor 沿 axis 走 step
     func nudge(_ axis: CVec3<Space.World>, _ step: Double) {

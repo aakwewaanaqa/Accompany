@@ -44,14 +44,14 @@ extension StageNode {
         return result.c4()
     }
     
-    var toViewMtrx : CVec4x4<Space.Model, Space.View> {
+    func toViewMtrx (_ cam : Camera) -> CVec4x4<Space.Model, Space.View> {
         var at = self
         var result = transform.toParentMtrx
         while let parent = at.parent?.get() {
             at = parent
             result = at.transform.toParentMtrx <* result
         }
-        result = stage.editorCamera.view <* result
+        result = cam.view <* result
         return result.c4()
     }
 }

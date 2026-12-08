@@ -31,4 +31,10 @@ final class Repo {
         f(&stage)
         dirtiness.setDirty()
     }
+
+    /// 改 stage 以外、但會影響畫面的東西（例如相機）：跑完 f 再標髒。
+    func drawCall(_ f: () -> Void) {
+        f()
+        dirtiness.setDirty()
+    }
 }

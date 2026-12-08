@@ -60,6 +60,20 @@ extension StateChain {
         return self
 
     }
+
+    func onCursorScroll(_ onScroll : @escaping (CVec2<Space.Canvas>, EventModifiers) -> Void) -> StateChain {
+        let copied = body
+        body = { p in
+            switch p {
+            case .cursorScroll(let delta, let mod):
+                onScroll(delta, mod)
+                return .stay
+            default: return copied(p)
+            }
+        }
+        return self
+
+    }
     
     func onPredict(_ predicate : @escaping () -> Bool,  @StateBuilder next : @escaping () -> [StateChain]) -> StateChain {
         let copied = body

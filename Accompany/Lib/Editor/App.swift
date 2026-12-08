@@ -1,13 +1,36 @@
 import SwiftUI
 
 @main
-struct AccompanyApp: App {    
+struct AccompanyApp: App {
+    init() {
+        #if os(macOS)
+        NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+            Router.s.nsEventTool.setScrolling(CursorScrolling(
+                delta   : CVec2(raw: [event.scrollingDeltaX, event.scrollingDeltaY]),
+                precise : event.hasPreciseScrollingDeltas,
+                phase   : event.phase,
+                momentumPhase : event.momentumPhase,
+                mod     : event.modifierFlags.toEventModifiers(),
+            ))
+            return event
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            Stage.Window()
+            Stage.ViewSection()
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
+        #endif
+
+        #if os(macOS)
+        Window("Transform", id: "transform") {
+            TransformTool.Window()
+        }
+        .windowResizability(.contentSize)
+        .keyboardShortcut("t", modifiers: [.command, .option])
         #endif
     }
 }

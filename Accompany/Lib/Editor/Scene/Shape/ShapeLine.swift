@@ -17,21 +17,30 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
     var anchorB      : IdH<ShapeAnchor>
     var style        : CArtStyle = CArtStyle()
         
-    func renderShape (_ ctx: GraphicsContext) -> [Path] {
+    func renderShape (_ rc: RenderContext) -> [Path] {
         guard
             let node     = node,
-            let mtrx     = node.get()?.toViewMtrx,
-            let dataA    = anchorA.get()?.pos,
-            let dataB    = anchorB.get()?.pos,
-            case let cam = Repo.s.getStage().editorCamera,
-            let a        = dataA.toCanvas(mtrx, cam),
-            let b        = dataB.toCanvas(mtrx, cam)
+            let mtrx     = node.get()?.toWorldMtrx,
+            let modelA   = anchorA.get()?.pos,
+            let modelB   = anchorB.get()?.pos
+        else { return [] }
+        
+        let worldA  = mtrx.transformPoint(modelA)
+        let worldB  = mtrx.transformPoint(modelB)
+        let siseonA = rc.siseon(worldA)
+        let siseonB = rc.siseon(worldB)
+        
+        guard
+            let canvA = siseonA.canv,
+            let canvB = siseonB.canv,
+            let ctx   = rc.ctx
         else { return [] }
 
         let path = Path { p in
-            p.move    (to : a.toCG())
-            p.addLine (to : b.toCG())
+            p.move    (to : canvA.toCG())
+            p.addLine (to : canvB.toCG())
         }
+        
         ctx.stroke(
             path,
             with  : .color (style.strokeColor.color),
@@ -43,7 +52,7 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
         return [path]
     }
     
-    func renderAnchors (_ ctx: GraphicsContext) -> [RenderedAnchor] {
+    func renderAnchors (_ rc: RenderContext) -> [RenderedAnchor] {
         guard
             let node         = node,
             let mtrx         = node.get()?.toWorldMtrx,
@@ -54,7 +63,8 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
             case let siseonA = Router.s.canvasTool.rc.siseon(worldA),
             case let siseonB = Router.s.canvasTool.rc.siseon(worldB),
             let canvA = siseonA.canv,
-            let canvB = siseonB.canv
+            let canvB = siseonB.canv,
+            let ctx   = rc.ctx
         else { return [] }
         
         let aHandle     = Path { p in p.drawDiamondHandle(canvA) }

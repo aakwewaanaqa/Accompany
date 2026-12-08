@@ -8,9 +8,10 @@ import SwiftUI
 /// 畫這一幀需要、而且這一幀內不會變的東西。每幀在 Canvas 最上面組一次。
 /// 規則：selection 之類的編輯狀態不要放進來。
 struct RenderContext {
+    var ctx    : GraphicsContext?
     var camera : Camera              = Camera()
     var size   : CVec2<Space.Canvas> = CVec2(raw: [0, 0])
-    var env    : EnvironmentValues   = EnvironmentValues()
+    var env    : EnvironmentValues   { ctx?.environment ?? EnvironmentValues() }
     var focus  : CVec3<Space.World>  = [0, 0, 0].toCVec3()   // orbit target；這個深度的東西 = 不淡化
 
     func siseon(_ w: CVec3<Space.World>) -> Siseon {

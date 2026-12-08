@@ -12,4 +12,5 @@ enum StatePulseType {
     case pulse
     case inputKey(KeyEquivalent, EventModifiers)
     case cursorMove(CVec2<Space.Canvas>)
+    case cursorScroll(CVec2<Space.Canvas>, EventModifiers)
 }

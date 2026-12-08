@@ -10,8 +10,8 @@ import SwiftUI
 
 @MainActor
 struct Stage {
-    var objects      : [any StageObject] = Primitives.stagePrimitives
-    var editorCamera : Camera            = Camera()
+    var objects : [any StageObject] = Primitives.stagePrimitives
+    var prefs   : EditorPrefs       = EditorPrefs()
     
     var nodes : [StageNode] {
         objects.compactMap({ $0 as? StageNode })
@@ -22,4 +22,8 @@ struct Stage {
             .filter({ $0.isRoot })
             .compactMap({ $0.idh })
     }
+}
+
+struct EditorPrefs {
+    var worldBounds = CBounds(center: [0, 0, 0], size: [200, 200, 200])
 }

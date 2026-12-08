@@ -55,6 +55,8 @@ struct CVec3<S> : Hashable {
     static func × (a: CVec3<S>, b: CVec3<S>) -> CVec3<S> {
         cross(a.raw, b.raw).c3()
     }
+    
+    static var zero : CVec3 { CVec3(raw: [0, 0, 0]) }
 }
 
 extension CVec3 where S == Space.NED {
@@ -70,6 +72,14 @@ extension CVec3 where S == Space.NED {
     }
 }
 
+extension CVec3 : ExpressibleByArrayLiteral where S == Space.World {
+    init(arrayLiteral elements: Double...) {
+        raw = [elements[0], elements[1], elements[2]]
+    }
+    
+    typealias ArrayLiteralElement = Double
+}
+
 extension CVec3 where S == Space.Model {
     @MainActor
     func toCanvas(_ mtrx: CVec4x4<Space.Model, Space.View>, _ cam: Camera) -> CVec2<Space.Canvas>? {
@@ -83,3 +93,5 @@ extension CVec3 where S == Space.Model {
         return c
     }
 }
+
+

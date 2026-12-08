@@ -7,7 +7,8 @@
 
 @MainActor
 final class CanvasTool {
-    var rc : RenderContext = RenderContext()
+    var camera : Camera        = Camera()         // 跨幀狀態：只在這裡改
+    var rc     : RenderContext = RenderContext()  // 每幀快照：Canvas 繪製時從 camera 抄一份
 
     var size : CVec2<Space.Canvas> { rc.size }
     
