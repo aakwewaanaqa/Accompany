@@ -23,7 +23,7 @@ extension Router {
             return self.anchorTool.selected?.getWorldPos()
         }
         else if self.anchorTool.isMultiSelection {
-            return self.anchorTool.selectionSet.flatMap { $0.getWorldPos()}.center
+            return self.anchorTool.selectionSet.compactMap { $0.getWorldPos()}.center
         }
         
         return targetNode.worldPos

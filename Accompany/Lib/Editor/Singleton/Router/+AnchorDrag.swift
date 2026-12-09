@@ -17,11 +17,7 @@ extension Router {
         .onKeyCall(self.screenNudge("l", [ 0, +1]))
         .onKeyCall(self.screenNudge("k", [-1,  0]))
         .onKeyCall(self.screenNudge(";", [+1,  0]))
-        .onCursorMove { delta in
-            self.anchorTool.selectionSet.forEach { selected in
-                selected.setByCanvasPos(selected.pos + delta)
-            }
-        }
+        .onCursorMove(self.constrainedMove(.free))
         .onCursorScroll { delta, mod in
             // 沿「相機 → anchor」視線推遠／拉近：畫面位置不變，只改深度。
             // 用倍率縮放距離：遠的推得快、近的推得慢，而且永遠不會穿過相機（距離恆 > 0）
@@ -57,16 +53,7 @@ extension Router {
         .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
         .onKeyToPop(.return, eat: false)
         .onKeyToPop(.escape, eat: true)
-        .onCursorMove { delta in
-            let rc = self.canvasTool.rc
-            self.anchorTool.selectionSet.forEach { selected in
-                // 從現在的世界座標重算畫面位置，不用上一幀的 selected.pos
-                guard let worldPos = selected.getWorldPos(),
-                      let canv     = rc.siseon(worldPos).canv
-                else { return }
-                selected.setByCanvasPos(canv + delta, normal: normal)
-            }
-        }
+        .onCursorMove(self.constrainedMove(.plane(normal: normal)))
         return switchDragMode(chain, except: key)
     }
 
@@ -79,21 +66,22 @@ extension Router {
         .onKeyToPop(.escape, eat: true)
         .onKeyCall(OnKeyCallOp(key: "o") { self.nudge(axis, +self.initArgs.axisNudgeStep) })
         .onKeyCall(OnKeyCallOp(key: "l") { self.nudge(axis, -self.initArgs.axisNudgeStep) })
-        .onCursorMove { delta in
+        .onCursorMove(self.constrainedMove(.slider(axis: axis)))
+        return switchDragMode(chain, except: key)
+    }
+
+    /// 游標移動 delta → 每個選取的 anchor 照 kind 的約束跟著走。
+    /// 從現在的世界座標重算畫面位置，不用上一幀的 selected.pos
+    func constrainedMove(_ kind: HandleKind) -> (CVec2<Space.Canvas>) -> Void {
+        { delta in
             let rc = self.canvasTool.rc
             self.anchorTool.selectionSet.forEach { selected in
                 guard let worldPos = selected.getWorldPos(),
-                      let s0       = rc.siseon(worldPos).canv,
-                      let s1       = rc.siseon(worldPos + axis).canv
+                      let canv     = rc.siseon(worldPos).canv
                 else { return }
-                let dir   = (s1 - s0).raw                 // 軸在螢幕上的方向，長度 = 1 單位幾 px
-                let len2  = dir.dot(dir)
-                guard len2 > 1e-6 else { return }         // 軸正對相機：螢幕上看不出方向，不動
-                let t     = delta.raw.dot(dir) / len2
-                selected.setByWorldPos(worldPos + axis * t)
+                selected.setByCanvasPos(canv + delta, as: kind)
             }
         }
-        return switchDragMode(chain, except: key)
     }
 
     /// 鍵盤微調：所有選取的 anchor 沿 axis 走 step

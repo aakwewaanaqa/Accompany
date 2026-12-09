@@ -41,7 +41,7 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
         return [path]
     }
     
-    func renderAnchors (_ rc: RenderContext) -> [RenderedAnchor] {
+    func renderAnchors (_ rc: RenderContext) -> [RenderedHandle] {
         guard
             let node         = node,
             let nodeObj      = node.get(),
@@ -83,13 +83,13 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
             style : strokeStyle)
         
         return [
-            RenderedAnchor (
+            RenderedHandle (
                 anchor : anchorB,
                 pos : canvB,
                 worldPosProvider: node.readonly
             ),
             
-            RenderedAnchor (
+            RenderedHandle (
                 anchor : anchorA,
                 pos : canvA,
                 worldPosProvider: node.readonly

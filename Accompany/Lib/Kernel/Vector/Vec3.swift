@@ -20,6 +20,7 @@ extension Vec3 {
     func xyzw  (_ w: Double)   -> Vec4   { Vec4(self.x, self.y, self.z, w) }
     var  xz                     : Vec2   { [x, z] }
     var  array                  : [Double] { [x, y, z] }
+    var  normalized             : Vec3   { simd_normalize(self) }
     
     func cv3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: self)
@@ -34,6 +35,10 @@ extension Vec3 {
     
     func dist(_ target : Vec3) -> Double {
         (self - target).length
+    }
+    
+    static func • (_ a : Vec3, _ b : Vec3) -> Double {
+        return a.dot(b)
     }
 }
 

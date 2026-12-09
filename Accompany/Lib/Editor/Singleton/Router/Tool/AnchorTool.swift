@@ -16,12 +16,12 @@ final class AnchorTool : Tool {
         })
     }
     
-    var renderedAnchors : [RenderedAnchor] = []
+    var renderedAnchors : [RenderedHandle] = []
     var selectionIds : Set<UUID> = []
-    var selectionSet : Set<RenderedAnchor> {
+    var selectionSet : Set<RenderedHandle> {
         Set(renderedAnchors.filter({ selectionIds.contains($0.id) }))
     }
-    var selected : RenderedAnchor? {
+    var selected : RenderedHandle? {
         get { selectionSet.first }
         set { selectionIds = newValue.map({ [$0.id] }) ?? [] }
     }

@@ -10,5 +10,5 @@ import SwiftUI
 
 @MainActor
 protocol AnchorRenderable {
-    func renderAnchors (_ rc: RenderContext) -> [RenderedAnchor]
+    func renderAnchors (_ rc: RenderContext) -> [RenderedHandle]
 }

@@ -14,9 +14,10 @@ protocol StageShape : StageObject {
 }
 
 @MainActor
-struct RenderedAnchor : Identifiable, Hashable {
+struct RenderedHandle : Identifiable, Hashable {
     nonisolated var id   : UUID { anchor.id }
     var anchor           : IdH<AnchorObject>
+    var kind             : HandleKind = .free
     var pos              : CVec2<Space.Canvas>
     var worldPosProvider : RidH<StageNode>
 
@@ -44,17 +45,14 @@ struct RenderedAnchor : Identifiable, Hashable {
         return true
     }
     
-    /// 把畫面上的點打回 3D：穿過 anchor 的平面跟視線求交。
-    /// normal = nil → 正對相機的平面（自由拖曳）；給了 → 鎖在那個平面上（Shift+軸）
-    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>, normal: CVec3<Space.World>? = nil) {
-        guard let worldPos    = getWorldPos() else { return }
-        let cam               = Router.s.canvasTool.camera
-        let n                 = normal ?? (cam.pos - worldPos).normalize
-        let plane             = Plane(origin: worldPos.raw, normal: n.raw)
-        let ray               = cam.ray(newValue.cg.toProjection())
-        // 平面快要側對相機時，交點會飛到很遠，乾脆不動
-        guard abs(simd_normalize(ray.direction).dot(simd_normalize(n.raw))) > 0.05 else { return }
-        guard let newWorldPos = ray.intersect(plane) else { return }
-        self.setByWorldPos(newWorldPos.cv3())
+    /// 把畫面上的點打回 3D。
+    /// normal = nil → 照 kind 的約束（.free = 正對相機的平面）；給了 → 鎖在那個平面上（Shift+軸）
+    func setByCanvasPos (_ newValue: CVec2<Space.Canvas>, as override: HandleKind? = nil) {
+        let rc = Router.s.canvasTool.rc
+        guard
+            let origin = getWorldPos(),
+            let newWorldPos = (override ?? kind).solve(origin, newValue, rc)
+        else { return }
+        self.setByWorldPos(newWorldPos)
     }
 }

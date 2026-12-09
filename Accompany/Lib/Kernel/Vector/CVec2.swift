@@ -78,8 +78,7 @@ extension CGPoint {
     }
     
     @MainActor
-    func toProjection() -> CVec2<Space.Projection> {
-        let size = Router.s.canvasTool.size
+    func toProjection(_ size: CVec2<Space.Canvas>) -> CVec2<Space.Projection> {
         return [x - size.x / 2, y - size.y / 2].cv2()
     }
 }
