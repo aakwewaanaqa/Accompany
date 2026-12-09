@@ -44,23 +44,26 @@ extension Stage {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    Repo.s.mutate { s in
-                        var node   = StageNode()
-                        let achorA = AnchorObject([50, 50, 0])
-                        let achorB = AnchorObject([-50, 0, 0])
-                        let shape  = ShapeLine(
-                            node: node.idh,
-                            anchorA: achorA.idh,
-                            anchorB: achorB.idh,
-                        )
-                        node.shape = IdH(id: shape.id)
-                        s.objects.append(contentsOf: [
-                            node,
-                            achorA,
-                            achorB,
-                            shape
-                        ] as [any StageObject])
+                    Repo.s.mutate { stage in
+                        stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
                     }
+//                    Repo.s.mutate { s in
+//                        var node   = StageNode()
+//                        let achorA = AnchorObject([50, 50, 0])
+//                        let achorB = AnchorObject([-50, 0, 0])
+//                        let shape  = ShapeLine(
+//                            node: node.idh,
+//                            anchorA: achorA.idh,
+//                            anchorB: achorB.idh,
+//                        )
+//                        node.shape = IdH(id: shape.id)
+//                        s.objects.append(contentsOf: [
+//                            node,
+//                            achorA,
+//                            achorB,
+//                            shape
+//                        ] as [any StageObject])
+//                    }
                 }
                 Divider()
                 LayerTool.Window(stage: stage).padding().frame(maxHeight: .infinity)
