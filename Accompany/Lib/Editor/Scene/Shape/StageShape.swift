@@ -16,7 +16,7 @@ protocol StageShape : StageObject {
 @MainActor
 struct RenderedAnchor : Identifiable, Hashable {
     nonisolated var id   : UUID { anchor.id }
-    var anchor           : IdH<ShapeAnchor>
+    var anchor           : IdH<AnchorObject>
     var pos              : CVec2<Space.Canvas>
     var worldPosProvider : RidH<StageNode>
 
@@ -55,6 +55,6 @@ struct RenderedAnchor : Identifiable, Hashable {
         // 平面快要側對相機時，交點會飛到很遠，乾脆不動
         guard abs(simd_normalize(ray.direction).dot(simd_normalize(n.raw))) > 0.05 else { return }
         guard let newWorldPos = ray.intersect(plane) else { return }
-        self.setByWorldPos(newWorldPos.c3())
+        self.setByWorldPos(newWorldPos.cv3())
     }
 }

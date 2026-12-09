@@ -18,7 +18,7 @@ struct Camera {
         rot : Quat.lookAt([122.5, 100, 122.5], [0, 0, 0])
     )
     var pos : CVec3<Space.World> {
-        get { trans.pos.c3() }
+        get { trans.pos.cv3() }
         set { trans.pos = newValue.raw }
     }
     var rot : Quat {
@@ -27,15 +27,15 @@ struct Camera {
     }
     
     var forward : CVec3<Space.World> {
-        rot.forward.c3()
+        rot.forward.cv3()
     }
 
     var right : CVec3<Space.World> {
-        rot.right.c3()
+        rot.right.cv3()
     }
 
     var up : CVec3<Space.World> {
-        rot.up.c3()
+        rot.up.cv3()
     }
 
     private var worldToViewRotationMtx : Vec4x4 {
@@ -45,18 +45,24 @@ struct Camera {
         worldToViewRotationMtx.transpose
     }
     
-    var view : Vec4x4 {
+    var viewMtrx : Vec4x4 {
         worldToViewRotationMtx * Vec4x4.translationMtrx(-pos.raw)
     }
 
-    func toView(_ p: CVec3<Space.World>) -> CVec3<Space.View> {
-        view.transformPoint(p.raw).c3(Space.View.self)
+    func view(_ p: CVec3<Space.World>) -> CVec3<Space.View> {
+        viewMtrx.transformPoint(p.raw).cv3(Space.View.self)
+    }
+    
+    func clip(_ v : CVec3<Space.View>) -> CVec3<Space.Clip> {
+        let w =  v.depth
+        let x =  focal * v.x
+        let y = -focal * v.y
+        return [x, y, w].cv3()
     }
 
-    func toProjection(_ v: CVec3<Space.View>) -> CVec2<Space.Projection>? {
-        let depth = -v.z
-        guard depth > 0 else { return nil }
-        return Vec2(x: focal * v.x / depth, y: -focal * v.y / depth).c2()
+    func proj(_ v : CVec3<Space.Clip>) -> CVec2<Space.Projection>? {
+        guard v.w >= near else { return nil }
+        return [v.x / v.w, v.y / v.w].cv2()
     }
 
     func ray(_ p: CVec2<Space.Projection>) -> Ray {
@@ -66,19 +72,27 @@ struct Camera {
 }
 
 extension Camera {
+    /// FPS 式原地轉頭：yaw 繞世界 Y（不會歪頭），pitch 繞自己的右軸。
+    /// 抬頭／低頭快到垂直就不轉 pitch，不然會翻過去。
+    mutating func look(yaw: Degree, pitch: Degree) {
+        let yawed   = Quat.angleAxis(yaw, [0, 1, 0]) * rot
+        let pitched = yawed * Quat.angleAxis(pitch, [1, 0, 0])
+        rot = abs(pitched.forward.y) < 0.99 ? pitched : yawed
+    }
+
     mutating func orbit(target: CVec3<Space.World>, delta: Double) {
-        let t      = [target.x, 0, target.z].toCVec3(Space.World.self)
-        let p      = [pos.x, 0, pos.z].toCVec3(Space.World.self)
+        let t      = [target.x, 0, target.z].cv3(Space.World.self)
+        let p      = [pos.x, 0, pos.z].cv3(Space.World.self)
         let vec    = p - t
         let circum = 2 * Double.pi * vec.length
         let degree = Degree(rad: delta / circum * 2 * Double.pi)
         let newPos =
-            Quat.angleAxis(degree, [0, 1, 0].toVec3())
+            Quat.angleAxis(degree, [0, 1, 0].v3())
             .matrix.c4(Space.World.self, Space.World.self)
             .transformDirection(vec)
             .raw + t.raw
         
-        self.pos    = [newPos.x, trans.pos.y, newPos.z].toCVec3()
+        self.pos    = [newPos.x, trans.pos.y, newPos.z].cv3()
         self.rot    = Quat.lookAt(trans.pos, target.raw)
     }
 }

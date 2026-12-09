@@ -16,10 +16,10 @@ enum Primitives {
     
     @MainActor
     static var axes : [any StageObject] {
-        let anchorO  = ShapeAnchor(true, [0, 0, 0])
+        let anchorO  = AnchorObject(true, [0, 0, 0])
 
         var xNode    = StageNode(editorHidden: true, name: "_x_")
-        let xAnchorB = ShapeAnchor(true, [100, 0, 0])
+        let xAnchorB = AnchorObject(true, [100, 0, 0])
         let xShape   = ShapeLine(
             editorHidden: true,
             node: xNode.idh,
@@ -30,7 +30,7 @@ enum Primitives {
         xNode.shape = IdH(id: xShape.id)
         
         var yNode    = StageNode(editorHidden: true, name: "_y_")
-        let yAnchorB = ShapeAnchor(true, [0, 100, 0])
+        let yAnchorB = AnchorObject(true, [0, 100, 0])
         let yShape   = ShapeLine(
             editorHidden: true,
             node: yNode.idh,
@@ -41,7 +41,7 @@ enum Primitives {
         yNode.shape = IdH(id: yShape.id)
         
         var zNode    = StageNode(editorHidden: true, name: "_z_")
-        let zAnchorB = ShapeAnchor(true, [0, 0, 100])
+        let zAnchorB = AnchorObject(true, [0, 0, 100])
         let zShape   = ShapeLine(
             editorHidden: true,
             node: zNode.idh,
@@ -72,8 +72,8 @@ enum Primitives {
     static var grids : [any StageObject] {
         func line (_ a : Vec3, _ b : Vec3, _ alpha : Double) -> [any StageObject] {
             var node    = StageNode(editorHidden: true, name: "")
-            let anchorA = ShapeAnchor(true, a)
-            let anchorB = ShapeAnchor(true, b)
+            let anchorA = AnchorObject(true, a)
+            let anchorB = AnchorObject(true, b)
             let shape   = ShapeLine(
                 editorHidden: true,
                 node: node.idh,

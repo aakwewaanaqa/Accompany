@@ -5,10 +5,7 @@
 //  Created by 鄭小馬 on 2026/12/5.
 //
 
-
 import SwiftUI
-
-
 
 @MainActor
 @Observable
@@ -26,34 +23,33 @@ final class Router {
     let canvasTool  = CanvasTool()
     let transTool   = TransformTool()
         
+    /// lazy：第一次用才建一次，之後重用；@ObservationIgnored 是因為 @Observable 不支援 lazy
+    @ObservationIgnored lazy var cameraFlyOps : [OnKeyCallOp] = makeCameraFlyOps()
+
     var stateTag  : String = ""
     var stateTree = StateTree()
         
+    /// 編輯器手感（跟場景無關）。場景自己的設定放 Stage.prefs。
     struct InitArgs {
-        var worldBounds : CBounds<Space.World> = .hundred
+        var scrollPanRate          : Double = 0.1    // scroll 平移：每 1 point 走幾個世界單位
+        var scrollOrbitDegPerPoint : Double = 0.5    // Shift+scroll 左右：每 1 point 轉幾度
+        var scrollLookDegPerPoint  : Double = 0.2    // Option+scroll：原地轉頭，每 1 point 轉幾度
+        var dollyMinDist           : Double = 5      // Shift+scroll 拉近：離 target 至少保持近剪裁平面 + 這麼遠
+        var scrollDepthRate        : Double = 1.01   // scroll 推深度：每 1 point 距離乘幾倍；反了就改成 1/1.01
+        var axisNudgeStep          : Double = 1      // 鎖軸時 o / l 每按一下沿軸走幾個世界單位
+        var selectSensitivity      : Double = 30     // 點選 anchor 的判定半徑（px）
     }
     
     init() {
         stateTree = StateTree {
             StateChain { self.stateTag = "camera.controlling" }
             .guarder { self.focusTool.focusing == "stage.detail.canvas" }
-            .onKeyCall(Router.cameraFlyOps)
-            .onCursorScroll({ delta, mod in
-                Repo.s.drawCall {
-                    let mtrx = self.canvasTool.camera.trans.toParentMtrx
-                    // Shift：上下滑 = 前進後退（沿相機看的方向）；沒按：上下左右平移
-                    let local : Vec3 = mod.contains(.shift)
-                        ? [0, 0, -delta.y]
-                        : [-delta.x, +delta.y, 0]
-                    let dir = mtrx.transformDirection(local).c3(Space.World.self) * 0.1
-                    self.panCamera(dir)
-                }
-            })
+            .addRouterCamControls(self)
             .onPredict { self.anchorTool.hasSelection } next: {
                 StateChain { self.stateTag = "anchor.selected" }
                 .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
-                .onKeyCall(Router.cameraFlyOps)
+                .addRouterCamControls(self)
                 .onKey("g") { self.freeDrag() }
             }
         }

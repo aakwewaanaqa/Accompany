@@ -29,13 +29,9 @@ extension Vec2 {
     
 }
 
-extension Array<Double> {
-    func toVec2() -> Vec2 {
+extension [Double] {
+    func v2() -> Vec2 {
         precondition(count >= 2, "toVec2 needs at least 2 elements, got \(count).")
         return Vec2(self[0], self[1])
-    }
-    func toCVec2<S>(_ space: S.Type = S.self) -> CVec2<S> {
-        precondition(count >= 2, "toCVec2 needs at least 2 elements, got \(count).")
-        return Vec2(self[0], self[1]).c2()
     }
 }

@@ -24,7 +24,7 @@ struct StageNode : Identifiable, StageObject {
     var hasChildren : Bool { !children.isEmpty }
         
     var worldPos : CVec3<Space.World>? {
-        return self.toWorldMtrx.transformPoint(transform.pos.c3())
+        return self.toWorldMtrx.transformPoint(transform.pos.cv3())
     }
 }
 
@@ -51,7 +51,15 @@ extension StageNode {
             at = parent
             result = at.transform.toParentMtrx <* result
         }
-        result = cam.view <* result
+        result = cam.viewMtrx <* result
         return result.c4()
+    }
+}
+
+@MainActor
+extension StageNode {
+    /// anchor（Model space）→ World → 시선；anchor 不存在就 nil
+    func siseon(_ anchor: IdH<AnchorObject>?, _ rc: RenderContext) -> Siseon? {
+        anchor?.get().map { rc.siseon(toWorldMtrx.transformPoint($0.pos)) }
     }
 }

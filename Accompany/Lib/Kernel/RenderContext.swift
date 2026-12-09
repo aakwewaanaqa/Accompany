@@ -12,14 +12,16 @@ struct RenderContext {
     var camera : Camera              = Camera()
     var size   : CVec2<Space.Canvas> = CVec2(raw: [0, 0])
     var env    : EnvironmentValues   { ctx?.environment ?? EnvironmentValues() }
-    var focus  : CVec3<Space.World>  = [0, 0, 0].toCVec3()   // orbit target；這個深度的東西 = 不淡化
+    var focus  : CVec3<Space.World>  = [0, 0, 0].cv3()   // orbit target；這個深度的東西 = 不淡化
 
-    func siseon(_ w: CVec3<Space.World>) -> Siseon {
-        let view = camera.toView(w)
-        let proj = camera.toProjection(view)
+    func siseon(_ world: CVec3<Space.World>) -> Siseon {
+        let view = camera.view(world)
+        let clip = camera.clip(view)
+        let proj = camera.proj(clip)
         return Siseon(
-            world : w,
+            world : world,
             view  : view,
+            clip  : clip,
             proj  : proj,
             canv  : proj?.toCanvas(size)
         )
@@ -27,8 +29,8 @@ struct RenderContext {
 
     /// 越遠越淡：焦點那層 = 1，兩倍遠 = 0.5，最淡到 minFade，比焦點近的不會超過 1
     func fade(_ s: Siseon, minFade: Double = 0.25) -> Double {
-        guard let depth = s.depth, depth > 0,
-              let ref   = siseon(focus).depth, ref > 0
+        guard case let depth = s.depth, depth > 0,
+              case let ref   = siseon(focus).depth, ref > 0
         else { return 1 }
         return min(max(ref / depth, minFade), 1)
     }

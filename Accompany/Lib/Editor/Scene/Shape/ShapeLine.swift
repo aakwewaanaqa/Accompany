@@ -9,30 +9,19 @@ import Foundation
 import SwiftUI
 
 @MainActor
-struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderable {
+struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderable {
     var id           : UUID = UUID()
     var editorHidden : Bool = false
     var node         : IdH<StageNode>?
-    var anchorA      : IdH<ShapeAnchor>
-    var anchorB      : IdH<ShapeAnchor>
+    var anchorA      : IdH<AnchorObject>
+    var anchorB      : IdH<AnchorObject>
     var style        : CArtStyle = CArtStyle()
         
     func renderShape (_ rc: RenderContext) -> [Path] {
         guard
-            let node     = node,
-            let mtrx     = node.get()?.toWorldMtrx,
-            let modelA   = anchorA.get()?.pos,
-            let modelB   = anchorB.get()?.pos
-        else { return [] }
-        
-        let worldA  = mtrx.transformPoint(modelA)
-        let worldB  = mtrx.transformPoint(modelB)
-        let siseonA = rc.siseon(worldA)
-        let siseonB = rc.siseon(worldB)
-        
-        guard
-            let canvA = siseonA.canv,
-            let canvB = siseonB.canv,
+            let node  = node?.get(),
+            let canvA = node.siseon(anchorA, rc)?.canv,
+            let canvB = node.siseon(anchorB, rc)?.canv,
             let ctx   = rc.ctx
         else { return [] }
 
@@ -55,13 +44,9 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
     func renderAnchors (_ rc: RenderContext) -> [RenderedAnchor] {
         guard
             let node         = node,
-            let mtrx         = node.get()?.toWorldMtrx,
-            let modelA       = anchorA.get()?.pos,
-            let modelB       = anchorB.get()?.pos,
-            case let worldA  = mtrx.transformPoint(modelA),
-            case let worldB  = mtrx.transformPoint(modelB),
-            case let siseonA = Router.s.canvasTool.rc.siseon(worldA),
-            case let siseonB = Router.s.canvasTool.rc.siseon(worldB),
+            let nodeObj      = node.get(),
+            let siseonA      = nodeObj.siseon(anchorA, rc),
+            let siseonB      = nodeObj.siseon(anchorB, rc),
             let canvA = siseonA.canv,
             let canvB = siseonB.canv,
             let ctx   = rc.ctx
@@ -69,16 +54,15 @@ struct ShapeLine     : StageShape, StageObject, ShapeRenderable, AnchorRenderabl
         
         let aHandle     = Path { p in p.drawDiamondHandle(canvA) }
         let bHandle     = Path { p in p.drawDiamondHandle(canvB) }
-        let handle      = Router.s.canvasTool.rc.style(HandleRendering.handleStyle)
-        let selected    = Router.s.canvasTool.rc.style(HandleRendering.selectedHandleStyle)
-        let fadeA       = Router.s.canvasTool.rc.fade(siseonA)
-        let fadeB       = Router.s.canvasTool.rc.fade(siseonB)
+        let handle      = rc.style(HandleRendering.handleStyle)
+        let selected    = rc.style(HandleRendering.selectedHandleStyle)
+        let fadeA       = rc.fade(siseonA)
+        let fadeB       = rc.fade(siseonB)
         let strokeStyle = StrokeStyle(
             lineWidth : style.strokeWidth,
             lineCap   : .round,
             lineJoin  : .round)
         
-        let rc          = Router.s.canvasTool.rc
         ctx.drawDropLine(siseonA, rc, handle.strokeColor.color)
         ctx.drawDropLine(siseonB, rc, handle.strokeColor.color)
 

@@ -9,6 +9,7 @@ struct CArtStyle : Hashable {
     var strokeColor : CColor = HueCrown.black
     var fillColor   : CColor = HueCrown.white
     var strokeWidth : Double = 1
+    var curveSample : Int    = 50
     
     init(_ strokeColor: CColor = HueCrown.black, _ fillColor: CColor = HueCrown.white, _ strokeWidth: Double = 1) {
         self.strokeWidth = strokeWidth

@@ -9,7 +9,6 @@ import SwiftUI
 
 @MainActor
 final class AnchorTool : Tool {
-    static let selectSensitivity : Double = 30
     
     var layerSelectedShapes : [AnchorRenderable]  {
         Router.s.layerTool.selectionSet.compactMap({
@@ -52,7 +51,7 @@ final class AnchorTool : Tool {
             selected =
                 renderedAnchors
                 .first(where: { a in
-                    a.id != selected?.id && a.pos.dist(p) <= Self.selectSensitivity
+                    a.id != selected?.id && a.pos.dist(p) <= Router.s.initArgs.selectSensitivity
                 })
             return
         }
@@ -61,14 +60,14 @@ final class AnchorTool : Tool {
             selected =
                 renderedAnchors
                 .first(where: { a in
-                    !selectionIds.contains(a.id) && a.pos.dist(p) <= Self.selectSensitivity
+                    !selectionIds.contains(a.id) && a.pos.dist(p) <= Router.s.initArgs.selectSensitivity
                 })
             return
         }
         
         selected =
             renderedAnchors
-            .first(where: { a in a.pos.dist(p) <= Self.selectSensitivity })
+            .first(where: { a in a.pos.dist(p) <= Router.s.initArgs.selectSensitivity })
         return
     }
 }

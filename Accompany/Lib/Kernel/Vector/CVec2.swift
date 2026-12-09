@@ -45,11 +45,15 @@ struct CVec2<S> {
         dot(a.raw, b.raw)
     }
     static func × (a: CVec2<S>, b: CVec2<S>) -> CVec3<S> {
-        cross(a.raw.xyz(0), b.raw.xyz(0)).c3()
+        cross(a.raw.xyz(0), b.raw.xyz(0)).cv3()
     }
     
-    func dist (_ b: CVec2<S>) -> Double {
+    func dist (_ b: CVec2) -> Double {
         (self - b).length
+    }
+    
+    func lerp (_ b : CVec2, _ t : Double) -> CVec2 {
+        self * (1 - t) + b * t
     }
     
     static var zero : CVec2 { CVec2(raw: [0, 0]) }
@@ -76,6 +80,12 @@ extension CGPoint {
     @MainActor
     func toProjection() -> CVec2<Space.Projection> {
         let size = Router.s.canvasTool.size
-        return [x - size.x / 2, y - size.y / 2].toCVec2()
+        return [x - size.x / 2, y - size.y / 2].cv2()
+    }
+}
+
+extension [Double] {
+    func cv2<S>(_ t : S.Type = S.self) -> CVec2<S> {
+        CVec2(raw: [self[0], self[1]])
     }
 }

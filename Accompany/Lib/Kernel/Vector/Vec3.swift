@@ -21,21 +21,25 @@ extension Vec3 {
     var  xz                     : Vec2   { [x, z] }
     var  array                  : [Double] { [x, y, z] }
     
-    func c3<S>(_ space: S.Type = S.self) -> CVec3<S> {
+    func cv3<S>(_ space: S.Type = S.self) -> CVec3<S> {
         CVec3<S>(raw: self)
     }
-    func c4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
+    func cv4<S>(_ space: S.Type = S.self, _ w: Double = 1) -> CVec4<S> {
         CVec4<S>(raw: Vec4(self.x, self.y, self.z, w))
-    }    
+    }
+    
+    func lerp(_ target : Vec3, _ t : Double) -> Vec3 {
+        self * (1 - t) + target * (t)
+    }
+    
+    func dist(_ target : Vec3) -> Double {
+        (self - target).length
+    }
 }
 
-extension Array<Double> {
-    func toVec3() -> Vec3 {
+extension [Double] {
+    func v3() -> Vec3 {
         precondition(count >= 3, "toVec3 needs at least 3 elements, got \(count).")
         return Vec3(self[0], self[1], self[2])
-    }
-    func toCVec3<S>(_ space: S.Type = S.self) -> CVec3<S> {
-        precondition(count >= 3, "toCVec3 needs at least 3 elements, got \(count).")
-        return Vec3(self[0], self[1], self[2]).c3()
     }
 }

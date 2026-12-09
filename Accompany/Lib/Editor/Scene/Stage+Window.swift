@@ -19,7 +19,7 @@ extension Stage {
         var stage     : Stage { Repo.s.getStage() }
         var camTarget : CVec3<Space.World>? {
             guard let targetNode = Router.s.layerTool.selected?.get()
-                    else { return [0, 0, 0].toCVec3() }
+                    else { return [0, 0, 0].cv3() }
             return targetNode.worldPos
         }
         
@@ -46,8 +46,8 @@ extension Stage {
                 .onTapGesture {
                     Repo.s.mutate { s in
                         var node   = StageNode()
-                        let achorA = ShapeAnchor([50, 50, 0])
-                        let achorB = ShapeAnchor([-50, 0, 0])
+                        let achorA = AnchorObject([50, 50, 0])
+                        let achorB = AnchorObject([-50, 0, 0])
                         let shape  = ShapeLine(
                             node: node.idh,
                             anchorA: achorA.idh,
@@ -75,7 +75,7 @@ extension Stage {
                     ctx    : ctx,
                     camera : Router.s.canvasTool.camera,
                     size   : CVec2(raw: [size.width, size.height]),
-                    focus  : camTarget ?? [0, 0, 0].toCVec3()
+                    focus  : camTarget ?? [0, 0, 0].cv3()
                 )
                 Router.s.canvasTool.rc = rc
                 let _ = Router.s.shapeTool.renderShapes(rc)
@@ -99,7 +99,7 @@ extension Stage {
                 case .ended: Router.s.canvasTool.setCursor(nil)
                 }
             })
-            .onKeyPress(keys: Router.listenedKeys, action: { press in
+            .onKeyPress(keys: Router.s.listenedKeys, action: { press in
                 // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
                 Router.s.stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))
                 return .handled
