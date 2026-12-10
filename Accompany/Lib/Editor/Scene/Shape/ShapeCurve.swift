@@ -40,7 +40,9 @@ struct ShapeCurve    : StageObject, StageShape, ShapeRenderable {
         let points = rational.samples.compactMap { rc.camera.proj($0)?.toCanvas(rc.size).cg }
         let path   = Path { $0.addLines(points) }
 
-        ctx.fill  (path, with: .color(style.fillColor.color))
+        if let fill = style.fillColor {
+            ctx.fill(path, with: .color(fill.color))
+        }
         ctx.stroke(path, with: .color(style.strokeColor.color), lineWidth: style.strokeWidth)
 
         return [path]
@@ -80,7 +82,7 @@ extension ShapeCurve : AnchorRenderable {
         func draw(_ p: Point, _ shape: Path) {
             let fade = rc.fade(p.siseon)
             if Router.s.anchorTool.hasSelected(p.anchor.id) {
-                ctx.fill(shape, with: .color(selected.fillColor.color.opacity(fade)))
+                ctx.fill(shape, with: .color((selected.fillColor?.color ?? .clear).opacity(fade)))
             }
             ctx.stroke(shape, with: .color(handle.strokeColor.color.opacity(fade)), style: stroke)
         }

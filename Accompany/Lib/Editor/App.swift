@@ -37,6 +37,12 @@ struct AccompanyApp: App {
         }
         .defaultSize(width: 320, height: 420)
         .keyboardShortcut("a", modifiers: [.command, .option])
+
+        Window("Style", id: "style") {
+            StyleTool.Window()
+        }
+        .defaultSize(width: 280, height: 260)
+        .keyboardShortcut("s", modifiers: [.command, .option])
         #endif
     }
 }

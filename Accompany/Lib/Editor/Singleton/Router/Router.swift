@@ -22,6 +22,7 @@ final class Router {
     let focusTool   = FocusTool()
     let canvasTool  = CanvasTool()
     let transTool   = TransformTool()
+    let styleTool   = StyleTool()
         
     /// lazy：第一次用才建一次，之後重用；@ObservationIgnored 是因為 @Observable 不支援 lazy
     @ObservationIgnored lazy var cameraFlyOps : [OnKeyCallOp] = makeCameraFlyOps()

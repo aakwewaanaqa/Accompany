@@ -64,10 +64,10 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
         ctx.drawDropLine(siseonB, rc, handle.strokeColor.color)
 
         if Router.s.anchorTool.hasSelected (anchorA.id) {
-            ctx.fill (aHandle, with : .color(selected.fillColor.color.opacity(fadeA)))
+            ctx.fill (aHandle, with : .color((selected.fillColor?.color ?? .clear).opacity(fadeA)))
         }
         if Router.s.anchorTool.hasSelected (anchorB.id) {
-            ctx.fill (bHandle, with : .color(selected.fillColor.color.opacity(fadeB)))
+            ctx.fill (bHandle, with : .color((selected.fillColor?.color ?? .clear).opacity(fadeB)))
         }
         
         ctx.stroke (
