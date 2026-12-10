@@ -11,6 +11,7 @@ enum HandleRendering {
     static let handleStyle                  = ArtStyle()   // .primary：淺色模式黑、深色模式白
     static let selectedHandleStyle          = ArtStyle(fillColor: Color(nsColor: .controlAccentColor))
     static let diamondHandleSize   : Double = 15
+    static let tipHandleRadius     : Double = 4     // 曲線柄端點的小圓點
 }
 
 extension Path {

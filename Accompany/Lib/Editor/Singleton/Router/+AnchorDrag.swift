@@ -70,16 +70,27 @@ extension Router {
         return switchDragMode(chain, except: key)
     }
 
-    /// 游標移動 delta → 每個選取的 anchor 照 kind 的約束跟著走。
-    /// 從現在的世界座標重算畫面位置，不用上一幀的 selected.pos
+    /// 游標移動 delta → 整組選取照 kind 的約束「剛性平移」。
+    /// 只用選取的中心點算一次 World 位移，再套到每個點：
+    /// 透視下同樣 delta px，近的點走得少、遠的走得多；各算各的會讓點的相對位置跑掉（曲線變形）
     func constrainedMove(_ kind: HandleKind) -> (CVec2<Space.Canvas>) -> Void {
         { delta in
-            let rc = self.canvasTool.rc
-            self.anchorTool.selectionSet.forEach { selected in
-                guard let worldPos = selected.getWorldPos(),
-                      let canv     = rc.siseon(worldPos).canv
-                else { return }
-                selected.setByCanvasPos(canv + delta, as: kind)
+            let rc       = self.canvasTool.rc
+            let selected = Array(self.anchorTool.selectionSet)
+            let worlds   = selected.compactMap { $0.getWorldPos() }
+            guard !worlds.isEmpty else { return }
+
+            // 從現在的世界座標重算畫面位置，不用上一幀的 selected.pos
+            let center = worlds.reduce([0, 0, 0].cv3(), +) * (1 / Double(worlds.count))
+            guard
+                let canv  = rc.siseon(center).canv,
+                let moved = kind.solve(center, canv + delta, rc)
+            else { return }
+
+            let offset = moved - center
+            selected.forEach { s in
+                guard let w = s.getWorldPos() else { return }
+                s.setByWorldPos(w + offset)
             }
         }
     }
@@ -95,9 +106,7 @@ extension Router {
     /// 鍵盤微調（自由拖曳）：所有選取的 anchor 在畫面上移 offset px
     func screenNudge(_ key: KeyEquivalent, _ offset: Vec2) -> OnKeyCallOp {
         OnKeyCallOp(key: key) {
-            self.anchorTool.selectionSet.forEach { selected in
-                selected.setByCanvasPos(selected.pos + offset.c2())
-            }
+            self.constrainedMove(.free)(offset.c2())   // 跟游標拖曳同一條路：整組剛性平移
         }
     }
 }

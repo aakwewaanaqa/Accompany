@@ -44,13 +44,13 @@ extension Stage {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-//                    Repo.s.mutate { stage in
-//                        stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
-//                    }
+                    Repo.s.mutate { stage in
+                        stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
+                    }
                     Repo.s.mutate { s in
                         var node   = StageNode()
-                        let achorA = AnchorObject([50, 50, 0])
-                        let achorB = AnchorObject([-50, 0, 0])
+                        let achorA = AnchorObject([ 50, 50, 0])
+                        let achorB = AnchorObject([-50,  0, 0])
                         let shape  = ShapeLine(
                             node: node.idh,
                             anchorA: achorA.idh,
@@ -91,11 +91,11 @@ extension Stage {
             .focused($focusingWindow, equals: "stage.detail.canvas")
             .gesture(
                 SpatialTapGesture().onEnded { event in
-                    let p = event.location.toCVec2(Space.Canvas.self)
-                    Router.s.anchorTool.tap(p)
+                    let p   = event.location.toCVec2(Space.Canvas.self)
+                    let mod = NSEvent.modifierFlags.toEventModifiers()
+                    Router.s.anchorTool.tap(p, mod)
                     Router.s.stateTree.run(.pulse)
-                }
-            )
+            })
             .onContinuousHover(perform: { phase in
                 switch phase {
                 case .active(let cg): Router.s.canvasTool.setCursor(cg.toCVec2(Space.Canvas.self))
