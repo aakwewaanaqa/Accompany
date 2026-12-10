@@ -20,34 +20,31 @@ final class LayerTool : Tool {
             .filter { selectionIds.contains($0.id) }
     }
 
+    /// shape 清單。用 macOS 原生 List selection：⌘ 點擊加減、Shift 範圍選、方向鍵移動
     struct Window : View {
         let stage : Stage
+        var tool  : LayerTool { Router.s.layerTool }
 
         var body: some View {
             let shapes = stage.objects
                 .compactMap { $0 as? any StageShape }
                 .filter { !$0.editorHidden }
-            DisclosureGroup {
-                ForEach(shapes, id: \.id) { ShapeRow(shape: $0) }
-            } label: { Text("Layer") }
-        }
-    }
+            let selection = Binding<Set<UUID>>(
+                get: { tool.selectionIds },
+                set: { ids in
+                    tool.selectionIds = ids
+                    Router.s.anchorTool.selectionIds = []   // 換 shape：舊的點選取不帶過去
+                    Repo.s.mutate({ _ in })   // 通知 viewport 和 Anchor 視窗重畫
+                }
+            )
 
-    struct ShapeRow : View {
-        let shape : any StageShape
-        var tool  : LayerTool { Router.s.layerTool }
-
-        var body : some View {
-            let isMe = tool.selectionIds.contains(shape.id)
-            Button {
-                Router.s.layerTool.selectionIds = [shape.id]
-                Repo.s.mutate({ _ in })
-            } label: {
-                Text(shape.name)
+            List(selection: selection) {
+                Section("Layer") {
+                    ForEach(shapes, id: \.id) { shape in
+                        Text(shape.name).tag(shape.id)
+                    }
+                }
             }
-                .buttonStyle(.borderedProminent)
-                .tint(isMe ? .accentColor : .white)
-                .padding(.bottom, 1)
         }
     }
 }
