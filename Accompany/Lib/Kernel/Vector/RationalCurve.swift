@@ -5,7 +5,6 @@
 //  Created by 鄭小馬 on 2026/12/9.
 //
 
-
 struct RationalCurve {
     let p0 : CVec3<Space.Clip>
     let p1 : CVec3<Space.Clip>

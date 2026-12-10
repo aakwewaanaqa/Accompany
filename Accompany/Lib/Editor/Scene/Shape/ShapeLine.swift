@@ -10,19 +10,18 @@ import SwiftUI
 
 @MainActor
 struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderable {
-    var id           : UUID = UUID()
-    var editorHidden : Bool = false
-    var node         : IdH<StageNode>?
+    var id           : UUID   = UUID()
+    var editorHidden : Bool   = false
+    var name         : String = "new line"
     var anchorA      : IdH<AnchorObject>
     var anchorB      : IdH<AnchorObject>
     var style        : CArtStyle = CArtStyle()
         
     func renderShape (_ rc: RenderContext) -> [Path] {
         guard
-            let node  = node?.get(),
-            let canvA = node.siseon(anchorA, rc)?.canv,
-            let canvB = node.siseon(anchorB, rc)?.canv,
-            let ctx   = rc.ctx
+            let ctx   = rc.ctx,
+            let canvA = rc.trySiseon(anchorA.get()?.pos)?.canv,
+            let canvB = rc.trySiseon(anchorB.get()?.pos)?.canv
         else { return [] }
 
         let path = Path { p in
@@ -43,13 +42,11 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
     
     func renderAnchors (_ rc: RenderContext) -> [RenderedHandle] {
         guard
-            let node         = node,
-            let nodeObj      = node.get(),
-            let siseonA      = nodeObj.siseon(anchorA, rc),
-            let siseonB      = nodeObj.siseon(anchorB, rc),
-            let canvA = siseonA.canv,
-            let canvB = siseonB.canv,
-            let ctx   = rc.ctx
+            let siseonA = rc.trySiseon(anchorA.get()?.pos),
+            let siseonB = rc.trySiseon(anchorB.get()?.pos),
+            let canvA   = siseonA.canv,
+            let canvB   = siseonB.canv,
+            let ctx     = rc.ctx
         else { return [] }
         
         let aHandle     = Path { p in p.drawDiamondHandle(canvA) }
@@ -85,15 +82,17 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
         return [
             RenderedHandle (
                 anchor : anchorB,
-                pos : canvB,
-                worldPosProvider: node.readonly
+                pos : canvB
             ),
             
             RenderedHandle (
                 anchor : anchorA,
-                pos : canvA,
-                worldPosProvider: node.readonly
+                pos : canvA
             ),
         ]
     }
+}
+
+extension ShapeLine {
+    var anchors : [IdH<AnchorObject>] { [anchorA, anchorB] }
 }

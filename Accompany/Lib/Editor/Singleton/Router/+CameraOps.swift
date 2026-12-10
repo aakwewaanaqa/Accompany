@@ -14,19 +14,16 @@ extension Router {
     }
 
     var camTarget : CVec3<Space.World>? {
-        guard let targetNode = self.layerTool.selected?.get()
-        else {
-            return [0, 0, 0].cv3()
-        }
-        
         if self.anchorTool.isSingleSelection {
-            return self.anchorTool.selected?.getWorldPos()
+            return self.anchorTool.selected?.anchor.get()?.pos
         }
         else if self.anchorTool.isMultiSelection {
-            return self.anchorTool.selectionSet.compactMap { $0.getWorldPos()}.center
+            return self.anchorTool.selectionSet.compactMap { $0.anchor.get()?.pos }.center
         }
         
-        return targetNode.worldPos
+        // 沒選點：對準選取 shape 的所有把手中心；什麼都沒選就原點
+        let handles = self.anchorTool.renderedHandle.compactMap { $0.anchor.get()?.pos }
+        return handles.isEmpty ? [0, 0, 0].cv3() : handles.center
     }
 
     /// 相機平移的唯一入口。不 clamp：相機限制位置會在 orbit／dolly 時卡住。要在 drawCall 裡呼叫。

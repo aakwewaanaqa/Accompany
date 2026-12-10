@@ -17,11 +17,7 @@ extension Stage {
         @FocusState var focusingWindow : String?
         
         var stage     : Stage { Repo.s.getStage() }
-        var camTarget : CVec3<Space.World>? {
-            guard let targetNode = Router.s.layerTool.selected?.get()
-                    else { return [0, 0, 0].cv3() }
-            return targetNode.worldPos
-        }
+        var camTarget : CVec3<Space.World>? { Router.s.camTarget }
         
         var body: some View {
             let _ = Repo.s.dirtiness   // 登記依賴：mutate 後整個 body 重跑
@@ -48,17 +44,13 @@ extension Stage {
                         stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
                     }
                     Repo.s.mutate { s in
-                        var node   = StageNode()
                         let achorA = AnchorObject([ 50, 50, 0])
                         let achorB = AnchorObject([-50,  0, 0])
                         let shape  = ShapeLine(
-                            node: node.idh,
                             anchorA: achorA.idh,
                             anchorB: achorB.idh,
                         )
-                        node.shape = IdH(id: shape.id)
                         s.objects.append(contentsOf: [
-                            node,
                             achorA,
                             achorB,
                             shape
@@ -82,7 +74,7 @@ extension Stage {
                 )
                 Router.s.canvasTool.rc = rc
                 let _ = Router.s.shapeTool.renderShapes(rc)
-                let _ = Router.s.anchorTool.renderAnchors(rc)
+                let _ = Router.s.anchorTool.renderAnchors(Router.s.layerTool.selectedShapes.compactMap { $0 as? AnchorRenderable }, rc)
             }
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
                 Router.s.focusTool.focusing = newValue

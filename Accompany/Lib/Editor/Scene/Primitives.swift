@@ -22,14 +22,12 @@ enum Primitives {
         
         let curveA = CurveAnchorObject(editorHidden: hidden, current: ap0.idh, forth: ap1.idh)
         let curveB = CurveAnchorObject(editorHidden: hidden, current: ap3.idh, back: ap2.idh)
-        var node = StageNode(editorHidden: hidden, name: "")
-        let shape = ShapeCurve(editorHidden: hidden, node: node.idh, anchorA: curveA.idh, anchorB: curveB.idh)
-        node.shape = IdH(id: shape.id)
+        let shape = ShapeCurve(editorHidden: hidden, anchorA: curveA.idh, anchorB: curveB.idh)
         
         return [
             ap0, ap1, ap2, ap3,
             curveA, curveB,
-            shape, node
+            shape
         ]
     }
     
@@ -45,51 +43,39 @@ enum Primitives {
     static var axes : [any StageObject] {
         let anchorO  = AnchorObject(true, [0, 0, 0])
 
-        var xNode    = StageNode(editorHidden: true, name: "_x_")
         let xAnchorB = AnchorObject(true, [100, 0, 0])
         let xShape   = ShapeLine(
             editorHidden: true,
-            node: xNode.idh,
             anchorA: anchorO.idh,
             anchorB: xAnchorB.idh,
             style: CArtStyle(HueCrown.red)
         )
-        xNode.shape = IdH(id: xShape.id)
         
-        var yNode    = StageNode(editorHidden: true, name: "_y_")
         let yAnchorB = AnchorObject(true, [0, 100, 0])
         let yShape   = ShapeLine(
             editorHidden: true,
-            node: yNode.idh,
             anchorA: anchorO.idh,
             anchorB: yAnchorB.idh,
             style: CArtStyle(HueCrown.green)
         )
-        yNode.shape = IdH(id: yShape.id)
         
-        var zNode    = StageNode(editorHidden: true, name: "_z_")
         let zAnchorB = AnchorObject(true, [0, 0, 100])
         let zShape   = ShapeLine(
             editorHidden: true,
-            node: zNode.idh,
             anchorA: anchorO.idh,
             anchorB: zAnchorB.idh,
             style: CArtStyle(HueCrown.blue)
         )
-        zNode.shape = IdH(id: zShape.id)
         
         return [
             anchorO,
             
-            xNode,
             xAnchorB,
             xShape,
             
-            yNode,
             yAnchorB,
             yShape,
             
-            zNode,
             zAnchorB,
             zShape
         ]
@@ -98,19 +84,15 @@ enum Primitives {
     @MainActor
     static var grids : [any StageObject] {
         func line (_ a : Vec3, _ b : Vec3, _ alpha : Double) -> [any StageObject] {
-            var node    = StageNode(editorHidden: true, name: "")
             let anchorA = AnchorObject(true, a)
             let anchorB = AnchorObject(true, b)
             let shape   = ShapeLine(
                 editorHidden: true,
-                node: node.idh,
                 anchorA: anchorA.idh,
                 anchorB: anchorB.idh,
                 style: CArtStyle(CColor(raw: [0, 0, 0, alpha]))
             )
-            node.shape = IdH(id: shape.id)
             return [
-                node,
                 anchorA,
                 anchorB,
                 shape

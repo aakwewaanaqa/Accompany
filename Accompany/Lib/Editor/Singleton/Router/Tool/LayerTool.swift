@@ -8,65 +8,46 @@
 import SwiftUI
 
 /// A 3D Layer window for drawing its like a `Hierarchy` in Unity
+/// 目前是 shape 的平面清單；之後 GroupObject 再長出樹
 @Observable
 final class LayerTool : Tool {
-    var selectionSet   : Set<IdH<StageNode>> = []
-    var stage          : Stage           { Repo.s.getStage() }
-    var selected       : IdH<StageNode>? { selectionSet.first }
-            
+    var selectionIds : Set<UUID> = []
+    var stage        : Stage     { Repo.s.getStage() }
+
+    var selectedShapes : [any StageShape] {
+        stage.objects
+            .compactMap { $0 as? any StageShape }
+            .filter { selectionIds.contains($0.id) }
+    }
+
     struct Window : View {
-        let stage            : Stage
-        @State var selection : Set<UUID> = Set()
+        let stage : Stage
 
         var body: some View {
-            let rootNodes = stage.rootNodes.filter({
-                guard let node = $0.get() else { return false }
-                return node.editorHidden == false
-            })
+            let shapes = stage.objects
+                .compactMap { $0 as? any StageShape }
+                .filter { !$0.editorHidden }
             DisclosureGroup {
-                ForEach(rootNodes) { root in
-                    NodeRow(node: root)
-                }
+                ForEach(shapes, id: \.id) { ShapeRow(shape: $0) }
             } label: { Text("Layer") }
         }
     }
 
-    /// One node; recurses into its children with a DisclosureGroup.
-    struct NodeRow : View {
-        let node  : IdH<StageNode>
+    struct ShapeRow : View {
+        let shape : any StageShape
         var tool  : LayerTool { Router.s.layerTool }
-        var stage : Stage     { Repo.s.getStage() }
 
-        @ViewBuilder
-        var nameLabel : some View {
-            if let name = node.get()?.name {
-                let isMe = tool.selectionSet.contains(where: { $0.id == node.id })
-                Button {
-                    Router.s.layerTool.selectionSet = [node]
-                    Repo.s.mutate({ f in })
-                } label: {
-                    Text(name)
-                }
-                    .buttonStyle(.borderedProminent)
-                    .tint(isMe ? .accentColor : .white)
-                    .padding(.bottom, 1)
-            }
-        }
-        
         var body : some View {
-            if let node = node.get() {
-                if node.editorHidden == false {
-                    let children = node.getChildren
-                    if children.isEmpty {
-                        self.nameLabel
-                    } else {
-                        DisclosureGroup {
-                            ForEach(children) { NodeRow(node: $0)
-                            }
-                        } label: { self.nameLabel }
-                    }
-                }
+            let isMe = tool.selectionIds.contains(shape.id)
+            Button {
+                Router.s.layerTool.selectionIds = [shape.id]
+                Repo.s.mutate({ _ in })
+            } label: {
+                Text(shape.name)
             }
+                .buttonStyle(.borderedProminent)
+                .tint(isMe ? .accentColor : .white)
+                .padding(.bottom, 1)
         }
     }
 }

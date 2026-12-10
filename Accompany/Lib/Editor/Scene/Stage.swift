@@ -12,16 +12,6 @@ import SwiftUI
 struct Stage {
     var objects : [any StageObject] = Primitives.stagePrimitives
     var prefs   : EditorPrefs       = EditorPrefs()
-    
-    var nodes : [StageNode] {
-        objects.compactMap({ $0 as? StageNode })
-    }
-    var rootNodes : [IdH<StageNode>] {
-        objects
-            .compactMap({ $0 as? StageNode })
-            .filter({ $0.isRoot })
-            .compactMap({ $0.idh })
-    }
 }
 
 struct EditorPrefs {

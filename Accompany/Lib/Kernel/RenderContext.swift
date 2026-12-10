@@ -26,6 +26,21 @@ struct RenderContext {
             canv  : proj?.toCanvas(size)
         )
     }
+    
+    func trySiseon(_ world: CVec3<Space.World>?) -> Siseon? {
+        guard let world else { return nil }
+        
+        let view = camera.view(world)
+        let clip = camera.clip(view)
+        let proj = camera.proj(clip)
+        return Siseon(
+            world : world,
+            view  : view,
+            clip  : clip,
+            proj  : proj,
+            canv  : proj?.toCanvas(size)
+        )
+    }
 
     /// 越遠越淡：焦點那層 = 1，兩倍遠 = 0.5，最淡到 minFade，比焦點近的不會超過 1
     func fade(_ s: Siseon, minFade: Double = 0.25) -> Double {

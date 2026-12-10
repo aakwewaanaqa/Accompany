@@ -10,7 +10,7 @@ import Foundation
 struct AnchorObject : StageObject {
     var id           : UUID               = UUID()
     var editorHidden : Bool               = false
-    var pos          : CVec3<Space.Model> = CVec3(raw: Vec3())
+    var pos          : CVec3<Space.World> = CVec3(raw: Vec3())   // 直接存 World：唯一的真相
     
     init(_ pos: Vec3) {
         self.pos = pos.cv3()

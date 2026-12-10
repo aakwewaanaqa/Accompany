@@ -9,9 +9,9 @@ import Foundation
 import SwiftUI
 
 struct ShapeCurve    : StageObject, StageShape, ShapeRenderable {
-    var id           : UUID = UUID()
-    var editorHidden : Bool = false
-    var node         : IdH<StageNode>?
+    var id           : UUID   = UUID()
+    var editorHidden : Bool   = false
+    var name         : String = "new curve"
     var anchorA      : IdH<CurveAnchorObject>
     var anchorB      : IdH<CurveAnchorObject>
     var style        : CArtStyle = CArtStyle()
@@ -19,13 +19,12 @@ struct ShapeCurve    : StageObject, StageShape, ShapeRenderable {
     func renderShape(_ rc: RenderContext) -> [Path] {
         guard
             let ctx  = rc.ctx,
-            let node = node?.get(),
             let aA   = anchorA.get(),
             let aB   = anchorB.get()
         else { return [] }
 
         func clip(_ anchor: IdH<AnchorObject>?) -> CVec3<Space.Clip>? {
-            node.siseon(anchor, rc)?.clip
+            rc.trySiseon(anchor?.get()?.pos)?.clip
         }
 
         guard
@@ -54,8 +53,6 @@ extension ShapeCurve : AnchorRenderable {
     /// 目前每個點各拖各的：拖錨點柄不會跟著走（之後 DragTarget 再做連動）
     func renderAnchors(_ rc: RenderContext) -> [RenderedHandle] {
         guard
-            let nodeH = node,
-            let node  = nodeH.get(),
             let ctx   = rc.ctx,
             let aA    = anchorA.get(),
             let aB    = anchorB.get()
@@ -70,7 +67,7 @@ extension ShapeCurve : AnchorRenderable {
         func point(_ a: IdH<AnchorObject>?) -> Point? {
             guard
                 let a,
-                let s = node.siseon(a, rc),
+                let s = rc.trySiseon(a.get()?.pos),
                 let c = s.canv
             else { return nil }
             return Point(anchor: a, siseon: s, canv: c)
@@ -119,7 +116,16 @@ extension ShapeCurve : AnchorRenderable {
         }
 
         return (currents + tips).map {
-            RenderedHandle(anchor: $0.anchor, pos: $0.canv, worldPosProvider: nodeH.readonly)
+            RenderedHandle(anchor: $0.anchor, pos: $0.canv)
         }
+    }
+}
+
+extension ShapeCurve {
+    /// 每個 CurveAnchor：錨點、back 柄、forth 柄
+    var anchors : [IdH<AnchorObject>] {
+        [anchorA, anchorB]
+            .compactMap { $0.get() }
+            .flatMap { [$0.current, $0.back, $0.forth].compactMap { $0 } }
     }
 }

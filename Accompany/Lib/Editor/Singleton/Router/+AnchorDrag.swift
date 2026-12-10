@@ -24,7 +24,7 @@ extension Router {
             let camPos = self.canvasTool.camera.pos
             let scale  = pow(self.initArgs.scrollDepthRate, -delta.y)
             self.anchorTool.selectionSet.forEach { selected in
-                guard let worldPos = selected.getWorldPos() else { return }
+                guard let worldPos = selected.anchor.get()?.pos else { return }
                 selected.setByWorldPos(camPos + (worldPos - camPos) * scale)
             }
         }
@@ -77,7 +77,7 @@ extension Router {
         { delta in
             let rc       = self.canvasTool.rc
             let selected = Array(self.anchorTool.selectionSet)
-            let worlds   = selected.compactMap { $0.getWorldPos() }
+            let worlds   = selected.compactMap { $0.anchor.get()?.pos }
             guard !worlds.isEmpty else { return }
 
             // 從現在的世界座標重算畫面位置，不用上一幀的 selected.pos
@@ -89,7 +89,7 @@ extension Router {
 
             let offset = moved - center
             selected.forEach { s in
-                guard let w = s.getWorldPos() else { return }
+                guard let w = s.anchor.get()?.pos else { return }
                 s.setByWorldPos(w + offset)
             }
         }
@@ -98,7 +98,7 @@ extension Router {
     /// 鍵盤微調：所有選取的 anchor 沿 axis 走 step
     func nudge(_ axis: CVec3<Space.World>, _ step: Double) {
         anchorTool.selectionSet.forEach { selected in
-            guard let worldPos = selected.getWorldPos() else { return }
+            guard let worldPos = selected.anchor.get()?.pos else { return }
             selected.setByWorldPos(worldPos + axis * step)
         }
     }

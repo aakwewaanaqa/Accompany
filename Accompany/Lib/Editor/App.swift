@@ -31,6 +31,12 @@ struct AccompanyApp: App {
         }
         .windowResizability(.contentSize)
         .keyboardShortcut("t", modifiers: [.command, .option])
+
+        Window("Anchor", id: "anchor") {
+            AnchorTool.Window()
+        }
+        .defaultSize(width: 320, height: 420)
+        .keyboardShortcut("a", modifiers: [.command, .option])
         #endif
     }
 }
