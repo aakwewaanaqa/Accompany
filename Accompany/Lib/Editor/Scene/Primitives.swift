@@ -31,95 +31,9 @@ enum Primitives {
         ]
     }
     
+    /// 新 Stage 的預設內容：格線＋三軸（都是參數型 shape，存檔只佔一筆）
     @MainActor
     static var stagePrimitives : [any StageObject] {
-        var result : [any StageObject] = []
-        result += grids
-        result += axes
-        return result
-    }
-    
-    @MainActor
-    static var axes : [any StageObject] {
-        let anchorO  = AnchorObject(true, [0, 0, 0])
-
-        let xAnchorB = AnchorObject(true, [100, 0, 0])
-        let xShape   = ShapeLine(
-            editorHidden: true,
-            anchorA: anchorO.idh,
-            anchorB: xAnchorB.idh,
-            style: CArtStyle(HueCrown.red)
-        )
-        
-        let yAnchorB = AnchorObject(true, [0, 100, 0])
-        let yShape   = ShapeLine(
-            editorHidden: true,
-            anchorA: anchorO.idh,
-            anchorB: yAnchorB.idh,
-            style: CArtStyle(HueCrown.green)
-        )
-        
-        let zAnchorB = AnchorObject(true, [0, 0, 100])
-        let zShape   = ShapeLine(
-            editorHidden: true,
-            anchorA: anchorO.idh,
-            anchorB: zAnchorB.idh,
-            style: CArtStyle(HueCrown.blue)
-        )
-        
-        return [
-            anchorO,
-            
-            xAnchorB,
-            xShape,
-            
-            yAnchorB,
-            yShape,
-            
-            zAnchorB,
-            zShape
-        ]
-    }
-    
-    @MainActor
-    static var grids : [any StageObject] {
-        func line (_ a : Vec3, _ b : Vec3, _ alpha : Double) -> [any StageObject] {
-            let anchorA = AnchorObject(true, a)
-            let anchorB = AnchorObject(true, b)
-            let shape   = ShapeLine(
-                editorHidden: true,
-                anchorA: anchorA.idh,
-                anchorB: anchorB.idh,
-                style: CArtStyle(CColor(raw: [0, 0, 0, alpha]))
-            )
-            return [
-                anchorA,
-                anchorB,
-                shape
-            ]
-        }
-        
-        let max = 100
-        let min = -100
-        let step = 2
-        let f   = min / step
-        let t   = max / step
-        
-        var result : [any StageObject] = []
-        for i in f...t {
-            let i     = Double(i)
-            let v     = i * Double(step)
-            let alpha = v.truncatingRemainder(dividingBy: 10) == 0 ? 0.2 : 0.1
-            let objs  = line([v, 0, Double(min)], [v, 0, Double(max)], alpha)
-            result += objs
-        }
-        for i in f...t {
-            let i    = Double(i)
-            let v    = i * Double(step)
-            let alpha = v.truncatingRemainder(dividingBy: 10) == 0 ? 0.2 : 0.1
-            let objs = line([Double(min), 0, v], [Double(max), 0, v], alpha)
-            result += objs
-        }
-        return result
+        [GridShape(editorHidden: true), AxisShape(editorHidden: true)]
     }
 }
