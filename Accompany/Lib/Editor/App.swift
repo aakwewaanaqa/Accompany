@@ -5,13 +5,20 @@ struct AccompanyApp: App {
     init() {
         #if os(macOS)
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-            Router.s.nsEventTool.setScrolling(CursorScrolling(
+            // scroll 會送到游標底下的視窗：落在背景的文件視窗就不動相機（不然動到的是前景那份）。
+            // 面板（Style 等）上 scroll 照舊動 focus 中文件的相機
+            if let w = event.window, !w.isKeyWindow, NSDocumentController.shared.document(for: w) != nil {
+                return event
+            }
+            Workspace.focused.run {
+                Router.s.nsEventTool.setScrolling(CursorScrolling(
                 delta   : CVec2(raw: [event.scrollingDeltaX, event.scrollingDeltaY]),
                 precise : event.hasPreciseScrollingDeltas,
                 phase   : event.phase,
                 momentumPhase : event.momentumPhase,
                 mod     : event.modifierFlags.toEventModifiers(),
-            ))
+                ))
+            }
             return event
         }
         #endif
@@ -24,21 +31,7 @@ struct AccompanyApp: App {
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         #endif
-        .commands {
-            CommandMenu("Format") {
-                let style    = Router.s.styleTool
-                let hasShape = !style.selectedStyles.isEmpty
-                Button("Copy Style")  { style.copyStyle() }
-                    .keyboardShortcut("c", modifiers: [.command, .option])
-                    .disabled(!hasShape)
-                Button("Paste Style") { style.pasteStyle() }
-                    .keyboardShortcut("v", modifiers: [.command, .option])
-                    .disabled(!hasShape || style.copiedStyle == nil)
-            }
-            CommandMenu("Debug") {
-                Button("Stage Round-trip") { Stage.roundTripCheck() }   // 暫時：存檔前的 Codable 測試
-            }
-        }
+        .commands { EditorCommands() }
 
         #if os(macOS)
         Window("Transform", id: "transform") {
@@ -59,5 +52,29 @@ struct AccompanyApp: App {
         .defaultSize(width: 280, height: 260)
         .keyboardShortcut("s", modifiers: [.command, .option])
         #endif
+    }
+}
+
+/// 選單：作用在目前視窗的文件上
+struct EditorCommands : Commands {
+    @FocusedValue(\.workspace) var focusedWorkspace
+
+    /// 文件視窗在前景 → 它的 Workspace；面板在前景（沒有 focused value）→ 最後 focus 的文件
+    var ws : Workspace { focusedWorkspace ?? Workspace.focused }
+
+    var body : some Commands {
+        CommandMenu("Format") {
+            let style    = ws.router.styleTool
+            let hasShape = ws.run { !style.selectedStyles.isEmpty }
+            Button("Copy Style")  { ws.run { style.copyStyle() } }
+                .keyboardShortcut("c", modifiers: [.command, .option])
+                .disabled(!hasShape)
+            Button("Paste Style") { ws.run { style.pasteStyle() } }
+                .keyboardShortcut("v", modifiers: [.command, .option])
+                .disabled(!hasShape || style.copiedStyle == nil)
+        }
+        CommandMenu("Debug") {
+            Button("Stage Round-trip") { Stage.roundTripCheck(ws.repo.getStage()) }   // 暫時：存檔前的 Codable 測試
+        }
     }
 }

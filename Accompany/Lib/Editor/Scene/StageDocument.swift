@@ -45,21 +45,33 @@ struct DocumentSync {
     }
 }
 
-/// 文件 ↔ Repo.s 的接線：開檔時載入 Repo，之後每次 mutate（revision 變）把 Stage 寫回文件。
-/// 現在 Repo 是全域唯一 → 一次只該開一份文件（見回覆裡的架構債）
+/// 一份文件視窗的根：持有自己的 Workspace，開檔時載入它的 Repo，之後每次 mutate（revision 變）寫回文件。
+/// 往下傳 Workspace：View 用 environment、選單用 focusedSceneValue；視窗取得 focus 時切 Workspace.focused
 @MainActor
 struct DocumentBridge : View {
     @Binding var document : StageDocument
     @State private var loadError : String?
-    private let sync = DocumentSync(repo: Repo.s)
+    @State private var workspace = Workspace()
+    @Environment(\.appearsActive) private var appearsActive
+
+    private var sync : DocumentSync { DocumentSync(repo: workspace.repo) }
 
     var body: some View {
         if let loadError {
             Text("開檔失敗：\(loadError)").padding()
         } else {
             Stage.ViewSection()
+                .environment(workspace)
+                .focusedSceneValue(\.workspace, workspace)
                 .onAppear { load() }
-                .onChange(of: Repo.s.revision) { save() }
+                .onChange(of: workspace.repo.revision) { save() }
+                .onChange(of: appearsActive, initial: true) { _, active in
+                    if active { Workspace.focused = workspace }
+                }
+                .onDisappear {
+                    // 關掉的是 focus 中的文件 → 面板先換成空白的，等下一個視窗取得 focus
+                    if Workspace.focused === workspace { Workspace.focused = Workspace() }
+                }
         }
     }
 

@@ -10,7 +10,8 @@ import SwiftUI
 @MainActor
 @Observable
 final class Router {
-    static var s : Router   = Router()
+    /// 過渡用：目前這份文件的 Router（見 Workspace.current）
+    static var s : Router { Workspace.current.router }
     var initArgs : InitArgs = InitArgs()
     
     let nsEventTool  = NSEventTool()

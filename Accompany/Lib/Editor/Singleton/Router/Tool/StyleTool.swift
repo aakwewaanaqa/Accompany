@@ -21,8 +21,11 @@ enum Shared<T : Equatable> : Equatable {
 @MainActor
 @Observable
 final class StyleTool : Tool {
-    /// ⌥⌘C 拷貝的樣式；不走系統剪貼簿，⌘C／⌘V 照常
-    var copiedStyle : CArtStyle?
+    /// ⌥⌘C 拷貝的樣式；不走系統剪貼簿，⌘C／⌘V 照常。整個 app 共用 → 可以跨文件貼
+    var copiedStyle : CArtStyle? {
+        get { StyleClipboard.s.style }
+        set { StyleClipboard.s.style = newValue }
+    }
 
     var selectedStyles : [CArtStyle] {
         Router.s.layerTool.selectedShapes.compactMap { ($0 as? StyleOwner)?.style }
@@ -46,12 +49,14 @@ final class StyleTool : Tool {
         let styles = selectedStyles
         guard let first = styles.first else { return }
         let env = EnvironmentValues()
+        // 色盤是之後才回呼：綁住打開它的那份文件，切到別的視窗再調色也不會改錯
+        let ws  = Workspace.current
         switch t {
         case .fill:
             let initial = styles.compactMap(\.fillColor).first ?? HueCrown.white
-            ColorPanel.open(initial.color) { c in self.edit { $0.fillColor = c.c(in: env) } }
+            ColorPanel.open(initial.color) { c in ws.run { self.edit { $0.fillColor = c.c(in: env) } } }
         case .stroke:
-            ColorPanel.open(first.strokeColor.color) { c in self.edit { $0.strokeColor = c.c(in: env) } }
+            ColorPanel.open(first.strokeColor.color) { c in ws.run { self.edit { $0.strokeColor = c.c(in: env) } } }
         }
     }
 
@@ -207,6 +212,14 @@ struct StyleWell : View {
     var mixedMark : some View {
         Text("?").font(.caption.bold()).foregroundStyle(.secondary)
     }
+}
+
+/// ⌥⌘C 拷貝的樣式存在這：不屬於任何一份文件
+@MainActor
+@Observable
+final class StyleClipboard {
+    static let s = StyleClipboard()
+    var style : CArtStyle?
 }
 
 /// 系統色盤（NSColorPanel）的橋：SwiftUI 的 ColorPicker 沒辦法用程式打開，只好直接開 panel。

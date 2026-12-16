@@ -11,7 +11,8 @@ import Observation
 @MainActor
 @Observable
 final class Repo {
-    static let s = Repo()
+    /// 過渡用：目前這份文件的 Repo（見 Workspace.current）。知道自己是哪份文件的地方直接用 workspace.repo
+    static var s : Repo { Workspace.current.repo }
 
     @ObservationIgnored private var stage      : Stage = Stage()
     @ObservationIgnored private var isMutating : Bool  = false

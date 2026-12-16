@@ -82,9 +82,9 @@ extension Stage {
     }
 
     /// 暫時的測試：編碼 → 解碼 → 再編碼，兩份 JSON 一樣就代表沒掉資料
-    static func roundTripCheck() {
+    static func roundTripCheck(_ stage: Stage) {
         do {
-            let a = try encoder().encode(Repo.s.getStage())
+            let a = try encoder().encode(stage)
             let b = try encoder().encode(JSONDecoder().decode(Stage.self, from: a))
             print(String(decoding: a, as: UTF8.self))
             print(a == b ? "✅ round-trip 一致（\(a.count) bytes）" : "❌ round-trip 不一致")

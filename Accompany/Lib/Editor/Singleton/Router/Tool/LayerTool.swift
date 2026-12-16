@@ -23,7 +23,8 @@ final class LayerTool : Tool {
     /// shape 清單。用 macOS 原生 List selection：⌘ 點擊加減、Shift 範圍選、方向鍵移動
     struct Window : View {
         let stage : Stage
-        var tool  : LayerTool { Router.s.layerTool }
+        @Environment(Workspace.self) var ws      // 在文件視窗裡：用自己的，不用 Router.s
+        var tool  : LayerTool { ws.router.layerTool }
 
         var body: some View {
             let shapes = stage.objects
@@ -33,8 +34,8 @@ final class LayerTool : Tool {
                 get: { tool.selectionIds },
                 set: { ids in
                     tool.selectionIds = ids
-                    Router.s.anchorTool.selectionIds = []   // 換 shape：舊的點選取不帶過去
-                    Repo.s.mutate({ _ in })   // 通知 viewport 和 Anchor 視窗重畫
+                    ws.router.anchorTool.selectionIds = []   // 換 shape：舊的點選取不帶過去
+                    ws.repo.mutate({ _ in })   // 通知 viewport 和 Anchor 視窗重畫
                 }
             )
 
