@@ -29,12 +29,29 @@ struct StageDocument : FileDocument {
     }
 }
 
-/// 文件 ↔ Repo.s 的橋：開檔時載入 Repo，之後每次 mutate 把 Stage 寫回文件。
+/// 文件 data ↔ Repo 的轉換邏輯（不碰 View，可以直接 unit test）
+@MainActor
+struct DocumentSync {
+    let repo : Repo
+
+    /// 開檔：空 data = 新文件。解碼失敗就丟錯，Repo 保持原狀
+    func load(_ data: Data) throws {
+        repo.load(data.isEmpty ? Stage() : try JSONDecoder().decode(Stage.self, from: data))
+    }
+
+    /// 存檔：目前 Repo 裡的 Stage → data
+    func save() throws -> Data {
+        try Stage.encoder().encode(repo.getStage())
+    }
+}
+
+/// 文件 ↔ Repo.s 的接線：開檔時載入 Repo，之後每次 mutate（revision 變）把 Stage 寫回文件。
 /// 現在 Repo 是全域唯一 → 一次只該開一份文件（見回覆裡的架構債）
 @MainActor
 struct DocumentBridge : View {
     @Binding var document : StageDocument
     @State private var loadError : String?
+    private let sync = DocumentSync(repo: Repo.s)
 
     var body: some View {
         if let loadError {
@@ -47,13 +64,12 @@ struct DocumentBridge : View {
     }
 
     private func load() {
-        guard !document.data.isEmpty else { Repo.s.load(Stage()); return }
-        do    { Repo.s.load(try JSONDecoder().decode(Stage.self, from: document.data)) }
+        do    { try sync.load(document.data) }
         catch { loadError = "\(error)" }
     }
 
     private func save() {
-        do    { document.data = try Stage.encoder().encode(Repo.s.getStage()) }
+        do    { document.data = try sync.save() }
         catch { print("❌ 存檔編碼失敗：\(error)") }
     }
 }
