@@ -53,6 +53,25 @@ final class Router {
                 .addRouterCamControls(self)
                 .onKey("g") { self.freeDrag() }
             }
+            StateChain { self.stateTag = "style.fill" }
+            .guarder { self.focusTool.focusing == StyleWell.fillFocus }
+            .onKeyCall("/")     { self.styleTool.edit { $0.fillColor = nil } }
+            .onKeyCall(.return) { self.styleTool.openPanel(.fill) }
+            StateChain { self.stateTag = "style.stroke" }
+            .guarder { self.focusTool.focusing == StyleWell.strokeFocus }
+            .onKeyCall(.upArrow)   { self.styleTool.nudgeWidth(+1) }
+            .onKeyCall(.downArrow) { self.styleTool.nudgeWidth(-1) }
+            .onKeyCall(.return)    { self.styleTool.openPanel(.stroke) }
         }
+    }
+
+    /// Style 圈圈要聽的鍵
+    var styleKeys : Set<KeyEquivalent> { ["/", .return, .upArrow, .downArrow] }
+
+    /// View 收到鍵 → 丟進 StateTree。canvas 和 Style 圈圈共用
+    func forwardKey(_ press: KeyPress) -> KeyPress.Result {
+        // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
+        stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))
+        return .handled
     }
 }

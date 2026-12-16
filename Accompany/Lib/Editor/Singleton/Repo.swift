@@ -27,8 +27,10 @@ final class Repo {
     func mutate(_ f: (inout Stage) -> Void) {
         assert(!isMutating, "mutate 不能巢狀：先在外面讀好，再進 mutate 寫")
         isMutating = true
-        defer { isMutating = false }
         f(&stage)
+        isMutating = false
+        // 標髒要在 isMutating 關掉之後：setDirty 會同步通知觀察者，
+        // SwiftUI 可能當場重跑 body（例如 ColorPicker／TextField 的 binding 觸發時）→ body 裡 getStage 會撞 assert
         dirtiness.setDirty()
     }
 

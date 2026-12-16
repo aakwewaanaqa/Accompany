@@ -94,11 +94,7 @@ extension Stage {
                 case .ended: Router.s.canvasTool.setCursor(nil)
                 }
             })
-            .onKeyPress(keys: Router.s.listenedKeys, action: { press in
-                // shift / capsLock 已經反映在字元上（k→K、;→:），再比 modifier 會配不到
-                Router.s.stateTree.run(.inputKey(press.key, press.modifiers.subtracting([.shift, .capsLock])))
-                return .handled
-            })
+            .onKeyPress(keys: Router.s.listenedKeys) { press in Router.s.forwardKey(press) }
         }
     }
 }

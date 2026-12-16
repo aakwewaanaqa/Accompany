@@ -24,6 +24,18 @@ struct AccompanyApp: App {
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         #endif
+        .commands {
+            CommandMenu("Format") {
+                let style    = Router.s.styleTool
+                let hasShape = !style.selectedStyles.isEmpty
+                Button("Copy Style")  { style.copyStyle() }
+                    .keyboardShortcut("c", modifiers: [.command, .option])
+                    .disabled(!hasShape)
+                Button("Paste Style") { style.pasteStyle() }
+                    .keyboardShortcut("v", modifiers: [.command, .option])
+                    .disabled(!hasShape || style.copiedStyle == nil)
+            }
+        }
 
         #if os(macOS)
         Window("Transform", id: "transform") {

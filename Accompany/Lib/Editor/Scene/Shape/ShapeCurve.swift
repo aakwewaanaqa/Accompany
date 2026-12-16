@@ -77,7 +77,7 @@ extension ShapeCurve : AnchorRenderable {
 
         let handle   = rc.style(HandleRendering.handleStyle)
         let selected = rc.style(HandleRendering.selectedHandleStyle)
-        let stroke   = StrokeStyle(lineWidth: style.strokeWidth, lineCap: .round, lineJoin: .round)
+        let stroke   = StrokeStyle(lineWidth: 1, lineCap: .round, lineJoin: .round)
 
         func draw(_ p: Point, _ shape: Path) {
             let fade = rc.fade(p.siseon)

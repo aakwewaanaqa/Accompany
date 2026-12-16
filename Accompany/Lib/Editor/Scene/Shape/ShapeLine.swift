@@ -56,7 +56,7 @@ struct ShapeLine     : StageObject, StageShape, ShapeRenderable, AnchorRenderabl
         let fadeA       = rc.fade(siseonA)
         let fadeB       = rc.fade(siseonB)
         let strokeStyle = StrokeStyle(
-            lineWidth : style.strokeWidth,
+            lineWidth : 1,
             lineCap   : .round,
             lineJoin  : .round)
         
