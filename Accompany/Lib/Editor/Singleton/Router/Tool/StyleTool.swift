@@ -49,14 +49,14 @@ final class StyleTool : Tool {
         let styles = selectedStyles
         guard let first = styles.first else { return }
         let env = EnvironmentValues()
-        // 色盤是之後才回呼：綁住打開它的那份文件，切到別的視窗再調色也不會改錯
-        let ws  = Workspace.current
+        // 色盤一直開著：每次調色都改「當下 focus 的文件」的選取（像 Illustrator），不綁打開它的那份。
+        // 回呼時沒有 run → Router.s 就是 Workspace.focused
         switch t {
         case .fill:
             let initial = styles.compactMap(\.fillColor).first ?? HueCrown.white
-            ColorPanel.open(initial.color) { c in ws.run { self.edit { $0.fillColor = c.c(in: env) } } }
+            ColorPanel.open(initial.color) { c in Router.s.styleTool.edit { $0.fillColor = c.c(in: env) } }
         case .stroke:
-            ColorPanel.open(first.strokeColor.color) { c in ws.run { self.edit { $0.strokeColor = c.c(in: env) } } }
+            ColorPanel.open(first.strokeColor.color) { c in Router.s.styleTool.edit { $0.strokeColor = c.c(in: env) } }
         }
     }
 
@@ -76,7 +76,7 @@ final class StyleTool : Tool {
 }
 
 extension StyleTool {
-    /// 樣式視窗（獨立 macOS 視窗，⌘⌥S）。改一個值 → 全部選取的 shape 統一成它
+    /// 樣式視窗（獨立 macOS 視窗，⌥⌘P）。改一個值 → 全部選取的 shape 統一成它
     struct Window : View {
         @Environment(\.self) var env
         @State var target : StyleWell.Target = .fill

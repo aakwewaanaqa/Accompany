@@ -50,7 +50,7 @@ struct AccompanyApp: App {
             StyleTool.Window()
         }
         .defaultSize(width: 280, height: 260)
-        .keyboardShortcut("s", modifiers: [.command, .option])
+        .keyboardShortcut("p", modifiers: [.command, .option])   // ⌥⌘P = Paint；⌥⌘S 被系統的 sidebar 吃掉
         #endif
     }
 }
