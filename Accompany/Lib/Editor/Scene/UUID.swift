@@ -8,7 +8,7 @@
 import Foundation
 
 @MainActor
-struct UUIDHandle<T> : Hashable, Identifiable {
+struct UUIDHandle<T> : Hashable, Identifiable, Codable {
     var id : UUID
     
     func get () -> T? {
@@ -36,7 +36,7 @@ struct UUIDHandle<T> : Hashable, Identifiable {
 }
 
 @MainActor
-struct ReadOnlyUUIDHandle<T> : Hashable, Identifiable {
+struct ReadOnlyUUIDHandle<T> : Hashable, Identifiable, Codable {
     var id : UUID
     
     func get () -> T? {

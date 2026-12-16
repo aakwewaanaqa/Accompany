@@ -18,3 +18,20 @@ struct Transform : Hashable {
         Vec4x4.translationMtrx(pos) * rot.matrix
     }
 }
+
+/// simd_quatd 不是 Codable：rot 存成 [ix, iy, iz, r]（quat.vector）
+extension Transform : Codable {
+    enum CodingKeys : String, CodingKey { case pos, rot }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(pos, forKey: .pos)
+        try c.encode(rot.vector, forKey: .rot)
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        pos = try c.decode(Vec3.self, forKey: .pos)
+        rot = Quat(vector: try c.decode(SIMD4<Double>.self, forKey: .rot))
+    }
+}

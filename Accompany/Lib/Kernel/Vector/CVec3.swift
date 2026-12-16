@@ -8,7 +8,7 @@
 import Foundation
 import simd
 
-struct CVec3<S> : Hashable {
+struct CVec3<S> : Hashable, Codable {
     var raw    : Vec3
     var x      : Double   { self.raw.x }
     var y      : Double   { self.raw.y }

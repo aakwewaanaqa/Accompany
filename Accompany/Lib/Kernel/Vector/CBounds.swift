@@ -9,7 +9,7 @@
 import Foundation
 import simd
 
-struct CBounds<S> {
+struct CBounds<S> : Codable {
     var center : CVec3<S>
     var size   : CVec3<S>
 }

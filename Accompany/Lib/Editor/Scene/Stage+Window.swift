@@ -35,6 +35,10 @@ extension Stage {
                 HStack {
                     let _ = Router.s.stateTree
                     Image(systemName: "plus")
+                    Spacer().frame(width: 8)
+                    Image(systemName: "camera")
+                        .contentShape(Rectangle())
+                        .onTapGesture { addCamera() }
                 }
                 .padding(.init(top: 0, leading: 4, bottom: 4, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,6 +66,15 @@ extension Stage {
             }.padding()
         }
         
+        /// 新相機 = 目前的編輯視角（先在 mutate 外讀好）
+        func addCamera() {
+            let view  = Router.s.canvasTool.camera
+            let count = stage.objects.filter { $0 is CameraObject }.count
+            Repo.s.mutate { s in
+                s.objects.append(CameraObject(name: "camera \(count + 1)", from: view))
+            }
+        }
+
         var viewport: some View {
             Canvas { ctx, size in
                 let _ = Repo.s.dirtiness.state   // 在繪製 closure 裡登記依賴

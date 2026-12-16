@@ -8,7 +8,7 @@
 import Foundation
 
 @MainActor
-protocol StageObject : Identifiable, Hashable {
+protocol StageObject : Identifiable, Hashable, Codable {
     var id           : UUID { get }
     var editorHidden : Bool { get }
 }

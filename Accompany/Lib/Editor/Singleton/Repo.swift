@@ -16,6 +16,8 @@ final class Repo {
     @ObservationIgnored private var stage      : Stage = Stage()
     @ObservationIgnored private var isMutating : Bool  = false
     private(set) var dirtiness : Dirtiness = Dirtiness()
+    /// 只有 mutate 會加：文件靠它判斷「內容改了」（相機移動的 drawCall 不算）
+    private(set) var revision  : Int = 0
 
     /// mutate 期間讀 stage（handle.get / set 都算）會撞 exclusivity；先在這裡擋下，訊息比較好懂。
     func getStage() -> Stage {
@@ -31,6 +33,14 @@ final class Repo {
         isMutating = false
         // 標髒要在 isMutating 關掉之後：setDirty 會同步通知觀察者，
         // SwiftUI 可能當場重跑 body（例如 ColorPicker／TextField 的 binding 觸發時）→ body 裡 getStage 會撞 assert
+        revision += 1
+        dirtiness.setDirty()
+    }
+
+    /// 開檔：整份換掉，不算修改（revision 不動）
+    func load(_ newStage: Stage) {
+        assert(!isMutating, "mutate 裡不能 load")
+        stage = newStage
         dirtiness.setDirty()
     }
 

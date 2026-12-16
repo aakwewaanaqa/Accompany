@@ -18,8 +18,8 @@ struct AccompanyApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            Stage.ViewSection()
+        DocumentGroup(newDocument: StageDocument()) { file in
+            DocumentBridge(document: file.$document)
         }
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
@@ -34,6 +34,9 @@ struct AccompanyApp: App {
                 Button("Paste Style") { style.pasteStyle() }
                     .keyboardShortcut("v", modifiers: [.command, .option])
                     .disabled(!hasShape || style.copiedStyle == nil)
+            }
+            CommandMenu("Debug") {
+                Button("Stage Round-trip") { Stage.roundTripCheck() }   // 暫時：存檔前的 Codable 測試
             }
         }
 

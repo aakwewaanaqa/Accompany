@@ -14,6 +14,6 @@ struct Stage {
     var prefs   : EditorPrefs       = EditorPrefs()
 }
 
-struct EditorPrefs {
+struct EditorPrefs : Codable {
     var worldBounds = CBounds(center: [0, 0, 0], size: [200, 200, 200])
 }

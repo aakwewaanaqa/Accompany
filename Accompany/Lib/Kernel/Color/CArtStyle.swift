@@ -5,7 +5,7 @@
 //  Created by 鄭小馬 on 2026/11/26.
 //
 
-struct CArtStyle : Hashable {
+struct CArtStyle : Hashable, Codable {
     var strokeColor : CColor = HueCrown.black
     var fillColor   : CColor? = nil            // nil = 不填色（跟透明色不同）
     var strokeWidth : Double = 1
