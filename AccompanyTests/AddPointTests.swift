@@ -34,7 +34,7 @@ struct AddPointTests {
 
     func near(_ a: CVec3<Space.World>, _ b: Vec3) -> Bool { (a.raw - b).length < 1e-9 }
 
-    @Test("沒選東西：新建一條 path，點在游標位置，並選取它")
+    @Test("沒選東西：新建一條 path，點在游標位置，選取 path 和新點")
     func createsPath() throws {
         let ws = workspace()
         ws.run { ws.router.addPoint(at: CVec2(raw: [960, 540])) }   // 畫面中央 → 原點
@@ -43,6 +43,36 @@ struct AddPointTests {
         #expect(paths(ws).count == 1)
         #expect(near(try #require(positions(ws, path).first), [0, 0, 0]))
         #expect(ws.router.layerTool.selectionIds == [path.id])
+        let anchorId = ws.run { path.points.first?.get()?.current.id }
+        #expect(ws.router.anchorTool.selectionIds == Set([anchorId].compactMap { $0 }))
+    }
+
+    @Test("加完點：選取換成最新的點（不累加）")
+    func selectsNewestPoint() throws {
+        let ws = workspace()
+        ws.run {
+            ws.router.addPoint(at: CVec2(raw: [960, 540]))
+            ws.router.addPoint(at: CVec2(raw: [1060, 540]))
+        }
+        let path = try #require(paths(ws).first)
+        let last = ws.run { path.points.last?.get()?.current.id }
+        #expect(ws.router.anchorTool.selectionIds == Set([last].compactMap { $0 }))
+    }
+
+    @Test("c：切換選取 path 的封閉；沒選 path 就不動")
+    func toggleClosed() throws {
+        let ws = workspace()
+        ws.run { ws.router.toggleClosed() }                          // 沒選 → 什麼都不做
+        #expect(ws.repo.revision == 0)
+
+        ws.run {
+            ws.router.addPoint(at: CVec2(raw: [960, 540]))
+            ws.router.addPoint(at: CVec2(raw: [1060, 540]))
+            ws.router.toggleClosed()
+        }
+        #expect(try #require(paths(ws).first).closed)
+        ws.run { ws.router.toggleClosed() }
+        #expect(try #require(paths(ws).first).closed == false)
     }
 
     @Test("選了 path：接在尾端，不會新建")
