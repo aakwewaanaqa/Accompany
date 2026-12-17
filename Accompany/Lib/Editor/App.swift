@@ -63,6 +63,12 @@ struct EditorCommands : Commands {
     var ws : Workspace { focusedWorkspace ?? Workspace.focused }
 
     var body : some Commands {
+        CommandGroup(after: .saveItem) {
+            let _ = ws.repo.dirtiness   // 登記依賴：加／刪相機後選單跟著更新
+            Button("Export SVG…") { exportSVG(ws) }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(firstCamera(ws.repo.getStage()) == nil)
+        }
         CommandMenu("Format") {
             let style    = ws.router.styleTool
             let hasShape = ws.run { !style.selectedStyles.isEmpty }
@@ -77,4 +83,22 @@ struct EditorCommands : Commands {
             Button("Stage Round-trip") { Stage.roundTripCheck(ws.repo.getStage()) }   // 暫時：存檔前的 Codable 測試
         }
     }
+}
+
+/// File → Export SVG…：用場景裡第一台 camera 輸出，存到使用者選的位置
+@MainActor
+private func exportSVG(_ ws: Workspace) {
+    let stage = ws.repo.getStage()
+    guard let camera = firstCamera(stage) else { return }
+    let panel = NSSavePanel()
+    panel.allowedContentTypes  = [.svg]
+    panel.nameFieldStringValue = "\(camera.name).svg"
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    do    { try SVGExport.render(stage, camera: camera).write(to: url, atomically: true, encoding: .utf8) }
+    catch { NSAlert(error: error).runModal() }
+}
+
+@MainActor
+private func firstCamera(_ stage: Stage) -> CameraObject? {
+    stage.objects.lazy.compactMap { $0 as? CameraObject }.first
 }
