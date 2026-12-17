@@ -10,7 +10,7 @@ import simd
 /// 把手的「長相＋約束」：只管「滑鼠 → 一個 World 位置」，不知道自己改的是誰。
 /// 之後加 .plane(normal:) / .disc(axis:)
 enum HandleKind : Hashable {
-    case free                                 // 圓點：在正對相機、穿過 origin 的平面上自由拖
+    case free                                 // 圓點：在垂直於相機視線、穿過 origin 的平面上自由拖
     case slider (axis   : CVec3<Space.World>) // 箭頭：鎖在穿過 origin 的那條軸上
     case plane  (normal : CVec3<Space.World>)
 }
@@ -25,7 +25,9 @@ extension HandleKind {
     ) -> CVec3<Space.World>? {
         switch self {
         case .free:
-            return HandleKind.onPlane(origin, (rc.camera.pos - origin).normalize, canv, rc)
+            // 平面法線 = 相機視線（不是「點 → 相機」）：透視下畫面邊緣的點也精確留在同一個平面，
+            // 所以 f 把相機轉成正對某個平面後，拖曳和加點都會留在那個平面上
+            return HandleKind.onPlane(origin, rc.camera.forward, canv, rc)
         case .slider(let axis):
             return HandleKind.onAxis(origin, axis, canv, rc)
         case .plane(let normal):

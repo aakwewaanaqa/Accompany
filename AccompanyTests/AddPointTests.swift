@@ -124,4 +124,13 @@ struct AddPointTests {
         ws.run { ws.router.addPoint(at: CVec2(raw: [960, 540])) }
         #expect(ws.repo.revision == 1)
     }
+
+    @Test("焦點不在畫面中央：新點仍在「垂直於視線」的平面上（透視下也不會翹出去）")
+    func planeIsPerpendicularToView() throws {
+        let ws = workspace()
+        ws.router.canvasTool.rc.focus = [3, 2, 0].cv3()             // 偏離視線軸；平面仍是 z = 0
+        ws.run { ws.router.addPoint(at: CVec2(raw: [1400, 200])) }   // 畫面右上角
+        let p = try #require(paths(ws).first.flatMap { positions(ws, $0).first })
+        #expect(abs(p.z) < 1e-9)
+    }
 }
