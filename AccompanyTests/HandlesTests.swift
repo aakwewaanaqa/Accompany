@@ -115,6 +115,76 @@ struct HandlesTests {
 }
 
 @MainActor
+@Suite("柄對齊（c 共線、e 等長）")
+struct HandleAlignTests {
+    /// 中間點 (3,0,0) 有柄：back 移到 (2,1,0)（長度 √2、不共線），forth 在 (4,0,0)（長度 1）
+    func setup() throws -> (Workspace, back: IdH<AnchorObject>, forth: IdH<AnchorObject>, current: IdH<AnchorObject>) {
+        let (ws, path) = HandlesTests().workspace()
+        HandlesTests().select(ws, path, [1])
+        ws.run { ws.router.toggleHandles() }
+        let p = try #require(HandlesTests().point(ws, path, 1))
+        let b = try #require(p.back), f = try #require(p.forth)
+        ws.repo.mutate { s in
+            let i = s.objects.firstIndex { $0.id == b.id }!
+            var a = s.objects[i] as! AnchorObject
+            a.pos = [2, 1, 0].cv3()
+            s.objects[i] = a
+        }
+        return (ws, b, f, p.current)
+    }
+
+    func pos(_ ws: Workspace, _ h: IdH<AnchorObject>) -> Vec3 { ws.run { h.get()!.pos.raw } }
+    func near(_ a: Vec3, _ b: Vec3) -> Bool { (a - b).length < 1e-9 }
+
+    @Test("c，選 back：以 back 為準拉直 forth，forth 長度不變")
+    func collinearFromBack() throws {
+        let (ws, b, f, _) = try setup()
+        ws.router.anchorTool.selectionIds = [b.id]
+        ws.run { ws.router.alignHandles(.collinear) }
+        let r : Double = 1.0 / 2.0.squareRoot()
+        #expect(near(pos(ws, f), [3 + r, -r, 0]))
+        #expect(near(pos(ws, b), [2, 1, 0]))                 // 基準那根不動
+    }
+
+    @Test("c，選錨點：以 forth 為準拉直 back，back 長度不變")
+    func collinearFromAnchor() throws {
+        let (ws, b, f, c) = try setup()
+        ws.router.anchorTool.selectionIds = [c.id]
+        ws.run { ws.router.alignHandles(.collinear) }
+        #expect(near(pos(ws, b), [3 - 2.0.squareRoot(), 0, 0]))
+        #expect(near(pos(ws, f), [4, 0, 0]))
+    }
+
+    @Test("e，選 forth：back 長度改成跟 forth 一樣，方向不變")
+    func equalFromForth() throws {
+        let (ws, b, f, _) = try setup()
+        ws.router.anchorTool.selectionIds = [f.id]
+        ws.run { ws.router.alignHandles(.equalLength) }
+        let r : Double = 1.0 / 2.0.squareRoot()
+        #expect(near(pos(ws, b), [3 - r, r, 0]))
+    }
+
+    @Test("e，選錨點：兩根都改成平均長度")
+    func equalFromAnchor() throws {
+        let (ws, b, f, c) = try setup()
+        ws.router.anchorTool.selectionIds = [c.id]
+        ws.run { ws.router.alignHandles(.equalLength) }
+        let len = (2.0.squareRoot() + 1) / 2
+        #expect(abs((pos(ws, b) - [3, 0, 0]).length - len) < 1e-9)
+        #expect(abs((pos(ws, f) - [3, 0, 0]).length - len) < 1e-9)
+    }
+
+    @Test("沒有柄的點：c／e 不做事")
+    func noHandlesNoop() {
+        let (ws, path) = HandlesTests().workspace()
+        HandlesTests().select(ws, path, [1])
+        ws.run { ws.router.alignHandles(.collinear) }
+        ws.run { ws.router.alignHandles(.equalLength) }
+        #expect(ws.repo.revision == 1)
+    }
+}
+
+@MainActor
 @Suite("柄的角色標示")
 struct HandleRoleTests {
     @Test("roles：每個把手對應到第幾個點、anchor／back／forth")

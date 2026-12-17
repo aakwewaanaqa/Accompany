@@ -59,7 +59,7 @@ struct AddPointTests {
         #expect(ws.router.anchorTool.selectionIds == Set([last].compactMap { $0 }))
     }
 
-    @Test("c：切換選取 path 的封閉；沒選 path 就不動")
+    @Test("z：切換選取 path 的封閉；沒選 path 就不動")
     func toggleClosed() throws {
         let ws = workspace()
         ws.run { ws.router.toggleClosed() }                          // 沒選 → 什麼都不做

@@ -48,7 +48,7 @@ final class Router {
             .guarder { self.focusTool.focusing == "stage.detail.canvas" }
             .addRouterCamControls(self)
             .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }
-            .onKeyCall("c") { self.toggleClosed() }
+            .onKeyCall("z") { self.toggleClosed() }   // z：SVG 的封閉指令
             .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
                 StateChain { self.stateTag = "anchor.selected" }
@@ -56,7 +56,9 @@ final class Router {
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
                 .addRouterCamControls(self)
                 .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }   // 焦點 = 選取的點 → 新點跟它同深度
-                .onKeyCall("c") { self.toggleClosed() }
+                .onKeyCall("z") { self.toggleClosed() }
+                .onKeyCall("c") { self.alignHandles(.collinear) }
+                .onKeyCall("e") { self.alignHandles(.equalLength) }
                 .onKey("v") { self.cameraPreview() }
                 .onKeyCall("h") { self.toggleHandles() }
                 .onKey("g") { self.freeDrag() }

@@ -36,7 +36,7 @@ extension Router {
         anchorTool.selectionIds = [anchor.id]
     }
 
-    /// c：選了剛好一條 path → 切換封閉／開放
+    /// z：選了剛好一條 path → 切換封閉／開放（跟 SVG 的 Z 指令同名）
     func toggleClosed() {
         let shapes = layerTool.selectedShapes
         guard shapes.count == 1, let path = shapes.first as? ShapePath else { return }

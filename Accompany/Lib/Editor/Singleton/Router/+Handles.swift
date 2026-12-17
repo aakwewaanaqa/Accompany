@@ -80,3 +80,63 @@ extension Router {
         }
     }
 }
+
+extension Router {
+    enum HandleAlign { case collinear, equalLength }
+
+    /// c：兩根柄拉成共線；e：兩根柄等長。對選取的點下一次指令（拖曳時不會自動共線）。
+    /// 以選取的那根柄為準、調整另一根；選的是錨點 → 共線以 forth 為準拉直 back，等長取兩根的平均。
+    /// 共線時被拉直的那根長度不變。沒有兩根柄的點不動
+    func alignHandles(_ align: HandleAlign) {
+        let ids = anchorTool.selectionIds
+        let cas = layerTool.selectedShapes.flatMap { shape -> [CurveAnchorObject] in
+            switch shape {
+            case let p as ShapePath:  p.points.compactMap { $0.get() }
+            case let c as ShapeCurve: [c.anchorA, c.anchorB].compactMap { $0.get() }
+            default:                  []
+            }
+        }
+
+        // 先在 mutate 外算好每根要移動的柄的新位置
+        var moves : [UUID: CVec3<Space.World>] = [:]
+        var seen  : Set<UUID> = []
+        for ca in cas where !seen.contains(ca.id) {
+            seen.insert(ca.id)
+            guard
+                let b = ca.back, let f = ca.forth,
+                ids.contains(ca.current.id) || ids.contains(b.id) || ids.contains(f.id),
+                let c  = ca.current.get()?.pos,
+                let bp = b.get()?.pos,
+                let fp = f.get()?.pos,
+                (bp - c).length > 1e-9, (fp - c).length > 1e-9
+            else { continue }
+
+            let backIsRef = ids.contains(b.id) && !ids.contains(f.id)   // 只選 back → 以 back 為準
+            let anchorOnly = !ids.contains(b.id) && !ids.contains(f.id)
+            switch align {
+            case .collinear:
+                if backIsRef { moves[f.id] = c - (bp - c).normalize * (fp - c).length }
+                else         { moves[b.id] = c - (fp - c).normalize * (bp - c).length }
+            case .equalLength:
+                if anchorOnly {
+                    let len = ((bp - c).length + (fp - c).length) / 2
+                    moves[b.id] = c + (bp - c).normalize * len
+                    moves[f.id] = c + (fp - c).normalize * len
+                } else if backIsRef {
+                    moves[f.id] = c + (fp - c).normalize * (bp - c).length
+                } else {
+                    moves[b.id] = c + (bp - c).normalize * (fp - c).length
+                }
+            }
+        }
+        guard !moves.isEmpty else { return }
+
+        Repo.s.mutate { s in
+            for i in s.objects.indices {
+                guard let pos = moves[s.objects[i].id], var a = s.objects[i] as? AnchorObject else { continue }
+                a.pos = pos
+                s.objects[i] = a
+            }
+        }
+    }
+}
