@@ -33,6 +33,19 @@ extension StateChain {
         return self
     }
     
+    /// 跟 onKeyToPop 一樣，但「進來時那一下」不算：同一個鍵進、同一個鍵出（toggle）。
+    /// 進入這個 chain 的那個鍵會被送進來，用 onKeyToPop 會一進來就彈出去
+    func onKeyToPopAfterEntry(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), eat : Bool = true) -> StateChain {
+        let copied  = body
+        var entered = false
+        body = { p in
+            defer { entered = true }
+            if entered, case .inputKey(key, mod) = p { return .pop(eat) }
+            return copied(p)
+        }
+        return self
+    }
+
     func onKey(_ key : KeyEquivalent, _ mod : EventModifiers = EventModifiers(), @StateBuilder _ next : @escaping () -> [StateChain]) -> StateChain {
         let copied = body
         body = { p in

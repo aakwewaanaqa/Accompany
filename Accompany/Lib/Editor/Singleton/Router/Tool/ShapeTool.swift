@@ -13,9 +13,11 @@ final class ShapeTool : Tool {
         Repo.s.getStage().objects.compactMap({ $0 as? ShapeRenderable })
     }
     
-    func renderShapes (_ rc: RenderContext) -> Void {
-        let _ = shownShapes.compactMap({ s in
-            s.renderShape(rc)
-        }).flatMap({ $0 })
+    /// hideHelpers：相機預覽時不畫 grid／axis（SVG 也不輸出它們）
+    func renderShapes (_ rc: RenderContext, hideHelpers: Bool = false) -> Void {
+        for s in shownShapes {
+            if hideHelpers && (s is GridShape || s is AxisShape) { continue }
+            _ = s.renderShape(rc)
+        }
     }
 }

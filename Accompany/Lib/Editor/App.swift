@@ -67,7 +67,7 @@ struct EditorCommands : Commands {
             let _ = ws.repo.dirtiness   // 登記依賴：加／刪相機後選單跟著更新
             Button("Export SVG…") { exportSVG(ws) }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
-                .disabled(firstCamera(ws.repo.getStage()) == nil)
+                .disabled(ws.repo.getStage().firstCamera == nil)
         }
         CommandMenu("Format") {
             let style    = ws.router.styleTool
@@ -89,16 +89,11 @@ struct EditorCommands : Commands {
 @MainActor
 private func exportSVG(_ ws: Workspace) {
     let stage = ws.repo.getStage()
-    guard let camera = firstCamera(stage) else { return }
+    guard let camera = stage.firstCamera else { return }
     let panel = NSSavePanel()
     panel.allowedContentTypes  = [.svg]
     panel.nameFieldStringValue = "\(camera.name).svg"
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do    { try SVGExport.render(stage, camera: camera).write(to: url, atomically: true, encoding: .utf8) }
     catch { NSAlert(error: error).runModal() }
-}
-
-@MainActor
-private func firstCamera(_ stage: Stage) -> CameraObject? {
-    stage.objects.lazy.compactMap { $0 as? CameraObject }.first
 }

@@ -77,22 +77,34 @@ extension Stage {
             }
         }
 
+        /// 相機預覽的畫框：框外變暗、框線
+        static func drawPreviewMask(_ ctx: GraphicsContext, _ size: CGSize, _ frame: CGRect) {
+            var outside = Path(CGRect(origin: .zero, size: size))
+            outside.addRect(frame)
+            ctx.fill(outside, with: .color(.black.opacity(0.45)), style: FillStyle(eoFill: true))
+            ctx.stroke(Path(frame), with: .color(.secondary), lineWidth: 1)
+        }
+
         var viewport: some View {
             Canvas { ctx, size in
                 let _ = ws.repo.dirtiness.state   // 在繪製 closure 裡登記依賴
                 // shape 畫圖會走 IdH.get()／Router.s：包在 ws.run 裡才會讀到這個視窗的 Repo
                 ws.run {
-                    let r = ws.router
+                    let r      = ws.router
+                    let canvas = CVec2<Space.Canvas>(raw: [size.width, size.height])
+                    // 相機預覽：改用場景裡 camera 的視角（縮放到畫框剛好放得下）
+                    let preview = r.isPreviewing ? ws.repo.getStage().firstCamera?.preview(in: canvas) : nil
                     // 先組好這一幀的 context 再畫，不然畫的時候拿到的是上一幀的 size
                     let rc = RenderContext(
                         ctx    : ctx,
-                        camera : r.canvasTool.camera,
-                        size   : CVec2(raw: [size.width, size.height]),
+                        camera : preview?.camera ?? r.canvasTool.camera,
+                        size   : canvas,
                         focus  : r.camTarget ?? [0, 0, 0].cv3()
                     )
                     r.canvasTool.rc = rc
-                    r.shapeTool.renderShapes(rc)
+                    r.shapeTool.renderShapes(rc, hideHelpers: preview != nil)
                     r.anchorTool.renderAnchors(r.layerTool.selectedShapes.compactMap { $0 as? AnchorRenderable }, rc)
+                    if let frame = preview?.frame { Self.drawPreviewMask(ctx, size, frame) }
                 }
             }
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in

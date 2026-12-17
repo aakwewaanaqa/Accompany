@@ -49,6 +49,7 @@ final class Router {
             .addRouterCamControls(self)
             .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }
             .onKeyCall("c") { self.toggleClosed() }
+            .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
                 StateChain { self.stateTag = "anchor.selected" }
                 .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
@@ -56,6 +57,7 @@ final class Router {
                 .addRouterCamControls(self)
                 .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }   // 焦點 = 選取的點 → 新點跟它同深度
                 .onKeyCall("c") { self.toggleClosed() }
+                .onKey("v") { self.cameraPreview() }
                 .onKey("g") { self.freeDrag() }
             }
             StateChain { self.stateTag = "style.fill" }
