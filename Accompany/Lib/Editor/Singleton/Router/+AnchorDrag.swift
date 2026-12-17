@@ -9,7 +9,8 @@ extension Router {
     /// g：在正對相機的平面上自由拖曳；再按 x / y / z 鎖軸，Shift+x / y / z 鎖平面。
     /// 不包 Repo.s.mutate：handle 的 get/set 自己會碰 Repo，包了會撞 exclusivity
     func freeDrag() -> StateChain {
-        StateChain { self.stateTag = "anchor.dragging" }
+        Repo.s.beginUndoGroup()   // 按 g 到放開：整段拖曳 = 一步 undo（回到選點／相機模式時結束）
+        return StateChain { self.stateTag = "anchor.dragging" }
         .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
         .onKeyToPop(.return, eat: true)
         .onKeyToPop(.escape, eat: true)

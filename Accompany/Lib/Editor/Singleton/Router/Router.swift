@@ -44,7 +44,7 @@ final class Router {
     
     init() {
         stateTree = StateTree {
-            StateChain { self.stateTag = "camera.controlling" }
+            StateChain { self.stateTag = "camera.controlling"; Repo.s.endUndoGroup() }
             .guarder { self.focusTool.focusing == "stage.detail.canvas" }
             .addRouterCamControls(self)
             .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }
@@ -54,7 +54,7 @@ final class Router {
             .onKeyCall(.deleteForward) { self.deleteSelection() }
             .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
-                StateChain { self.stateTag = "anchor.selected" }
+                StateChain { self.stateTag = "anchor.selected"; Repo.s.endUndoGroup() }
                 .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
                 .addRouterCamControls(self)

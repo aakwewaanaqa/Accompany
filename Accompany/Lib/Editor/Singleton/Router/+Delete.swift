@@ -32,3 +32,15 @@ extension Router {
         anchorTool.selectionIds = []
     }
 }
+
+extension Router {
+    /// ⌘Z／⇧⌘Z：換回快照後，選取裡已經不存在的東西拿掉
+    func undo() { Repo.s.undo(); pruneSelection() }
+    func redo() { Repo.s.redo(); pruneSelection() }
+
+    private func pruneSelection() {
+        let alive = Set(Repo.s.getStage().objects.map(\.id))
+        layerTool.selectionIds.formIntersection(alive)
+        anchorTool.selectionIds.formIntersection(alive)
+    }
+}

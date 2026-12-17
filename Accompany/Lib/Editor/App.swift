@@ -63,6 +63,16 @@ struct EditorCommands : Commands {
     var ws : Workspace { focusedWorkspace ?? Workspace.focused }
 
     var body : some Commands {
+        // 取代系統的 Undo／Redo：用 Repo 自己的快照（見 Repo.undo）
+        CommandGroup(replacing: .undoRedo) {
+            let repo = ws.repo
+            Button("Undo") { ws.run { ws.router.undo() } }
+                .keyboardShortcut("z", modifiers: [.command])
+                .disabled(!repo.canUndo)
+            Button("Redo") { ws.run { ws.router.redo() } }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!repo.canRedo)
+        }
         CommandGroup(after: .saveItem) {
             let _ = ws.repo.dirtiness   // 登記依賴：加／刪相機後選單跟著更新
             Button("Export SVG…") { exportSVG(ws) }

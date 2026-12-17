@@ -28,7 +28,7 @@ final class AnchorTool : Tool {
     
     func clearSelection() -> Void {
         selectionIds = []
-        Repo.s.mutate({ _ in })
+        Repo.s.drawCall {}
     }
     
     func renderAnchors (_ renderables : [AnchorRenderable], _ rc: RenderContext) -> Void {
@@ -38,7 +38,7 @@ final class AnchorTool : Tool {
     }
     
     func tap (_ p : CVec2<Space.Canvas>, _ e : EventModifiers = EventModifiers()) -> Void {
-        defer { Repo.s.mutate({ _ in }) }
+        defer { Repo.s.drawCall {} }
         
         if (e.contains(.shift)) {
             if let newSelected =
@@ -92,7 +92,7 @@ extension AnchorTool {
                 get: { tool.selectionIds },
                 set: { ids in
                     tool.selectionIds = ids
-                    Repo.s.mutate({ _ in })   // 通知 viewport 重畫選取狀態
+                    Repo.s.drawCall {}   // 通知 viewport 重畫選取狀態
                 }
             )
 

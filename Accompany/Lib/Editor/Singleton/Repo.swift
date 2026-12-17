@@ -17,8 +17,20 @@ final class Repo {
     @ObservationIgnored private var stage      : Stage = Stage()
     @ObservationIgnored private var isMutating : Bool  = false
     private(set) var dirtiness : Dirtiness = Dirtiness()
-    /// 只有 mutate 會加：文件靠它判斷「內容改了」（相機移動的 drawCall 不算）
+    /// 只有 mutate（和 undo／redo）會加：文件靠它判斷「內容改了」（相機移動的 drawCall 不算）
     private(set) var revision  : Int = 0
+
+    /// Undo：每次 mutate 前存一份快照（Stage 是 struct，存起來就是一份完整的舊版本）
+    @ObservationIgnored private var undoStack : [Stage] = []
+    @ObservationIgnored private var redoStack : [Stage] = []
+    /// 選單要知道能不能按：可觀察
+    private(set) var canUndo : Bool = false
+    private(set) var canRedo : Bool = false
+    static let undoLimit = 200
+
+    /// 合併成一步：群組開著時，只有第一次 mutate 存快照（g 拖曳整段 = 一步 undo）
+    @ObservationIgnored private var groupOpen     : Bool = false
+    @ObservationIgnored private var groupRecorded : Bool = false
 
     /// mutate 期間讀 stage（handle.get / set 都算）會撞 exclusivity；先在這裡擋下，訊息比較好懂。
     func getStage() -> Stage {
@@ -29,6 +41,10 @@ final class Repo {
     /// 改 stage 的唯一入口：改完標髒、通知 tools。
     func mutate(_ f: (inout Stage) -> Void) {
         assert(!isMutating, "mutate 不能巢狀：先在外面讀好，再進 mutate 寫")
+        if !groupOpen || !groupRecorded {
+            pushUndo(stage)
+            groupRecorded = true
+        }
         isMutating = true
         f(&stage)
         isMutating = false
@@ -38,11 +54,53 @@ final class Repo {
         dirtiness.setDirty()
     }
 
-    /// 開檔：整份換掉，不算修改（revision 不動）
+    /// 開檔：整份換掉，不算修改（revision 不動），也不能 undo 回開檔前
     func load(_ newStage: Stage) {
         assert(!isMutating, "mutate 裡不能 load")
         stage = newStage
+        undoStack = []; redoStack = []
+        updateCanUndo()
         dirtiness.setDirty()
+    }
+
+    // MARK: - Undo
+
+    func undo() {
+        guard let previous = undoStack.popLast() else { return }
+        redoStack.append(stage)
+        restore(previous)
+    }
+
+    func redo() {
+        guard let next = redoStack.popLast() else { return }
+        undoStack.append(stage)
+        restore(next)
+    }
+
+    /// 從這裡開始的 mutate 合成一步，直到 endUndoGroup
+    func beginUndoGroup() { groupOpen = true;  groupRecorded = false }
+    func endUndoGroup()   { groupOpen = false; groupRecorded = false }
+
+    private func pushUndo(_ old: Stage) {
+        undoStack.append(old)
+        if undoStack.count > Repo.undoLimit { undoStack.removeFirst() }
+        redoStack = []                       // 有新的修改 → 原本可以 redo 的就作廢
+        updateCanUndo()
+    }
+
+    /// undo／redo 也算修改：revision 加一，文件會存檔
+    private func restore(_ s: Stage) {
+        assert(!isMutating, "mutate 裡不能 undo／redo")
+        endUndoGroup()
+        stage = s
+        updateCanUndo()
+        revision += 1
+        dirtiness.setDirty()
+    }
+
+    private func updateCanUndo() {
+        if canUndo != !undoStack.isEmpty { canUndo = !undoStack.isEmpty }
+        if canRedo != !redoStack.isEmpty { canRedo = !redoStack.isEmpty }
     }
 
     /// 改 stage 以外、但會影響畫面的東西（例如相機）：跑完 f 再標髒。

@@ -35,7 +35,7 @@ final class LayerTool : Tool {
                 set: { ids in
                     tool.selectionIds = ids
                     ws.router.anchorTool.selectionIds = []   // 換 shape：舊的點選取不帶過去
-                    ws.repo.mutate({ _ in })   // 通知 viewport 和 Anchor 視窗重畫
+                    ws.repo.drawCall {}   // 只是選取變了：重畫就好（不算修改、不進 undo）
                 }
             )
 
