@@ -62,6 +62,10 @@ extension ShapeCurve : AnchorRenderable {
 }
 
 extension ShapeCurve {
+    var anchorRoles : [UUID: (index: Int, role: HandleRole)] {
+        HandleRole.roles([anchorA, anchorB].compactMap { $0.get() })
+    }
+
     /// 每個 CurveAnchor：錨點、back 柄、forth 柄
     var anchors : [IdH<AnchorObject>] {
         [anchorA, anchorB]

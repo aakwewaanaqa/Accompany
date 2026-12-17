@@ -113,3 +113,28 @@ struct HandlesTests {
         #expect(single.repo.revision == 1)
     }
 }
+
+@MainActor
+@Suite("柄的角色標示")
+struct HandleRoleTests {
+    @Test("roles：每個把手對應到第幾個點、anchor／back／forth")
+    func roles() {
+        let a0 = AnchorObject([0, 0, 0]), a1 = AnchorObject([1, 0, 0])
+        let b1 = AnchorObject([0.5, 0, 0]), f1 = AnchorObject([1.5, 0, 0])
+        let cas = [CurveAnchorObject(current: a0.idh),
+                   CurveAnchorObject(current: a1.idh, back: b1.idh, forth: f1.idh)]
+        let r = HandleRole.roles(cas)
+
+        #expect(r.count == 4)
+        #expect(r[a0.id]?.index == 0 && r[a0.id]?.role == .anchor)
+        #expect(r[a1.id]?.index == 1 && r[a1.id]?.role == .anchor)
+        #expect(r[b1.id]?.index == 1 && r[b1.id]?.role == .back)
+        #expect(r[f1.id]?.index == 1 && r[f1.id]?.role == .forth)
+    }
+
+    @Test("符號：back 一點、forth 兩點（跟畫面上的小點一致）")
+    func marks() {
+        #expect(HandleRole.back.mark  == "·")
+        #expect(HandleRole.forth.mark == "··")
+    }
+}

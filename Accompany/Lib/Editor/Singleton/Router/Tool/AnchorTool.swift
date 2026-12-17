@@ -99,9 +99,10 @@ extension AnchorTool {
             VStack(alignment: .leading, spacing: 0) {
                 List(selection: selection) {
                     ForEach(shapes, id: \.id) { shape in
+                        let roles = shape.anchorRoles
                         Section(shape.name) {
                             ForEach(Array(shape.anchors.enumerated()), id: \.element.id) { i, a in
-                                row(i, a.get()?.pos).tag(a.id)
+                                row(roles[a.id] ?? (i, nil), a.get()?.pos).tag(a.id)
                             }
                         }
                     }
@@ -112,9 +113,14 @@ extension AnchorTool {
             .frame(minWidth: 260, minHeight: 240)
         }
 
-        func row(_ i: Int, _ p: CVec3<Space.World>?) -> some View {
+        /// 第幾個 path 點＋角色（◆ anchor／· back／·· forth，跟畫面上的小點一樣）；沒有 path 結構就只有序號
+        func row(_ r: (index: Int, role: HandleRole?), _ p: CVec3<Space.World>?) -> some View {
             HStack {
-                Text("\(i)").foregroundStyle(.secondary).frame(width: 20, alignment: .trailing)
+                Text("\(r.index)").foregroundStyle(.secondary).frame(width: 20, alignment: .trailing)
+                if let role = r.role {
+                    Text(role.mark).frame(width: 14)
+                    Text(role.label).foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
+                }
                 if let p {
                     Text(xyz(p)).monospacedDigit()
                 }

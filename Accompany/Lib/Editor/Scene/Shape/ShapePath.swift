@@ -89,4 +89,10 @@ extension ShapePath : AnchorRenderable {
     }
 }
 
+extension ShapePath {
+    var anchorRoles : [UUID: (index: Int, role: HandleRole)] {
+        HandleRole.roles(points.compactMap { $0.get() })
+    }
+}
+
 extension ShapePath : StyleOwner {}
