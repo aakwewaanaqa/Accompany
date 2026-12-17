@@ -1,0 +1,115 @@
+//
+//  HandlesTests.swift
+//  AccompanyTests
+//
+//  h：選取的 path 點加上／拿掉兩根柄
+//
+
+import Testing
+import Foundation
+@testable import Accompany
+
+@MainActor
+@Suite("加柄（h）")
+struct HandlesTests {
+
+    /// 一條沒有柄的直線 path：(0,0,0) → (3,0,0) → (6,0,0)，path 已選取
+    func workspace(_ ps: [Vec3] = [[0, 0, 0], [3, 0, 0], [6, 0, 0]], closed: Bool = false) -> (Workspace, ShapePath) {
+        let ws      = Workspace()
+        let anchors = ps.map { AnchorObject($0) }
+        let cas     = anchors.map { CurveAnchorObject(current: $0.idh) }
+        let path    = ShapePath(points: cas.map(\.idh), closed: closed)
+        ws.repo.mutate { $0.objects += anchors as [any StageObject] + cas + [path] }
+        ws.router.layerTool.selectionIds = [path.id]
+        return (ws, path)
+    }
+
+    func point(_ ws: Workspace, _ path: ShapePath, _ i: Int) -> CurveAnchorObject? {
+        ws.run { path.points[i].get() }
+    }
+
+    func pos(_ ws: Workspace, _ h: IdH<AnchorObject>?) -> Vec3? {
+        ws.run { h?.get()?.pos.raw }
+    }
+
+    func select(_ ws: Workspace, _ path: ShapePath, _ indices: [Int]) {
+        ws.router.anchorTool.selectionIds = Set(indices.compactMap { point(ws, path, $0)?.current.id })
+    }
+
+    func near(_ a: Vec3?, _ b: Vec3) -> Bool { a.map { ($0 - b).length < 1e-9 } ?? false }
+
+    @Test("中間的點：柄沿前後鄰點方向，長度 = 到鄰點距離的 1/3")
+    func middlePoint() throws {
+        let (ws, path) = workspace()
+        select(ws, path, [1])
+        ws.run { ws.router.toggleHandles() }
+
+        let p = try #require(point(ws, path, 1))
+        #expect(near(pos(ws, p.back),  [2, 0, 0]))
+        #expect(near(pos(ws, p.forth), [4, 0, 0]))
+        #expect(ws.repo.revision == 2)                       // 建立 1 次 + 加柄 1 次
+    }
+
+    @Test("頭尾的點：沿唯一的鄰點方向長出對稱的柄")
+    func endPoints() throws {
+        let (ws, path) = workspace()
+        select(ws, path, [0, 2])
+        ws.run { ws.router.toggleHandles() }
+
+        let first = try #require(point(ws, path, 0))
+        #expect(near(pos(ws, first.back),  [-1, 0, 0]))
+        #expect(near(pos(ws, first.forth), [ 1, 0, 0]))
+        let last = try #require(point(ws, path, 2))
+        #expect(near(pos(ws, last.back),  [5, 0, 0]))
+        #expect(near(pos(ws, last.forth), [7, 0, 0]))
+    }
+
+    @Test("封閉的 path：頭尾的點把另一端當鄰點")
+    func closedPathWraps() throws {
+        let (ws, path) = workspace([[0, 0, 0], [3, 0, 0], [3, 3, 0]], closed: true)
+        select(ws, path, [0])
+        ws.run { ws.router.toggleHandles() }
+        let p = try #require(point(ws, path, 0))
+        // 前一點 (3,3,0)、後一點 (3,0,0) → 方向朝 -y
+        let back = try #require(pos(ws, p.back)), forth = try #require(pos(ws, p.forth))
+        #expect(back.y > 0 && forth.y < 0)
+    }
+
+    @Test("已經有柄：再按一次拿掉，柄端點也從場景刪掉")
+    func toggleRemoves() throws {
+        let (ws, path) = workspace()
+        select(ws, path, [1])
+        ws.run { ws.router.toggleHandles() }
+        let handleIds = try #require(point(ws, path, 1)).forth.map { [$0.id] } ?? []
+
+        ws.run { ws.router.toggleHandles() }
+        let p = try #require(point(ws, path, 1))
+        #expect(p.back == nil && p.forth == nil)
+        #expect(!ws.repo.getStage().objects.contains { handleIds.contains($0.id) })
+    }
+
+    @Test("加柄後 path 那兩段變成曲線（segments 帶控制點）")
+    func segmentsBecomeCurves() throws {
+        let (ws, path) = workspace()
+        select(ws, path, [1])
+        ws.run { ws.router.toggleHandles() }
+        let current = try #require(ws.repo.getStage().objects.first { $0.id == path.id } as? ShapePath)
+        let segs = try #require(ws.run {
+            current.segments({ IdH<CurveAnchorObject>(id: $0).get() }, { IdH<AnchorObject>(id: $0).get()?.pos })
+        })
+        #expect(segs[0].p2 != nil)                           // 第 1 段結尾 = 中間點的 back 柄
+        #expect(segs[1].p1 != nil)                           // 第 2 段開頭 = 中間點的 forth 柄
+    }
+
+    @Test("沒選點、或只有一個點的 path：什麼都不做")
+    func nothingToDo() {
+        let (ws, _) = workspace()
+        ws.run { ws.router.toggleHandles() }                 // 沒選點
+        #expect(ws.repo.revision == 1)
+
+        let (single, one) = workspace([[0, 0, 0]])
+        select(single, one, [0])
+        single.run { single.router.toggleHandles() }         // 沒有鄰點
+        #expect(single.repo.revision == 1)
+    }
+}

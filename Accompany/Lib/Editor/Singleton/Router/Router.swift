@@ -58,6 +58,7 @@ final class Router {
                 .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }   // 焦點 = 選取的點 → 新點跟它同深度
                 .onKeyCall("c") { self.toggleClosed() }
                 .onKey("v") { self.cameraPreview() }
+                .onKeyCall("h") { self.toggleHandles() }
                 .onKey("g") { self.freeDrag() }
             }
             StateChain { self.stateTag = "style.fill" }
