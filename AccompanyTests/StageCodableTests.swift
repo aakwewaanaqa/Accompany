@@ -52,7 +52,12 @@ struct StageCodableTests {
         camera.width  = 640
         camera.height = 480
 
-        return [p0, p1, h0, h1, c0, c1, line, curve, grid, axis, camera]
+        let path = ShapePath(name: "zigzag",
+                             points: [c0.idh, c1.idh, c0.idh],
+                             closed: true,
+                             style: CArtStyle(HueCrown.green, HueCrown.white, 4))
+
+        return [p0, p1, h0, h1, c0, c1, line, curve, grid, axis, camera, path]
     }
 
     static func sampleStage() -> Stage {

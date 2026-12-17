@@ -15,6 +15,7 @@ enum StageKinds {
         ("curveAnchor", CurveAnchorObject.self),
         ("line",        ShapeLine.self),
         ("curve",       ShapeCurve.self),
+        ("path",        ShapePath.self),
         ("grid",        GridShape.self),
         ("axis",        AxisShape.self),
         ("camera",      CameraObject.self),

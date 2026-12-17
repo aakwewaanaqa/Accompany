@@ -139,4 +139,58 @@ struct SVGExportTests {
         #expect(attr(ps[1], "fill") == "#00ff00")
         #expect(attr(ps[1], "fill-opacity") == "0.25")
     }
+
+    // MARK: - ShapePath
+
+    /// 3 個點的 path：中間那點可以帶柄
+    func path(_ ps: [Vec3], closed: Bool = false, handlesOnMiddle: (back: Vec3, forth: Vec3)? = nil,
+              samples: Int = 10) -> [any StageObject] {
+        let anchors = ps.map { AnchorObject($0) }
+        var extra : [AnchorObject] = []
+        let cas = anchors.enumerated().map { i, a -> CurveAnchorObject in
+            guard i == 1, let h = handlesOnMiddle else { return CurveAnchorObject(current: a.idh) }
+            let b = AnchorObject(h.back), f = AnchorObject(h.forth)
+            extra += [b, f]
+            return CurveAnchorObject(current: a.idh, back: b.idh, forth: f.idh)
+        }
+        var style = CArtStyle()
+        style.curveSample = samples
+        let shape = ShapePath(points: cas.map(\.idh), closed: closed, style: style)
+        return anchors + extra + cas + [shape]
+    }
+
+    @Test("path 沒有柄：每段是直線，3 點 = 3 個點、2 段")
+    func straightPath() throws {
+        let svg = SVGExport.render(stage(path([[-1, 0, 0], [0, 1, 0], [1, 0, 0]])), camera: frontCamera())
+        let ps  = paths(svg)
+        try #require(ps.count == 1)
+        let p = points(ps[0])
+        #expect(p.count == 3)
+        #expect(p[0].x == 860 && p[0].y == 540)
+        #expect(p[1].x == 960 && p[1].y == 440)
+        #expect(p[2].x == 1060 && p[2].y == 540)
+        #expect(!(attr(ps[0], "d") ?? "").hasSuffix("Z"))
+    }
+
+    @Test("closed path：多一段接回起點，結尾 Z")
+    func closedPath() throws {
+        let svg = SVGExport.render(stage(path([[-1, 0, 0], [0, 1, 0], [1, 0, 0]], closed: true)), camera: frontCamera())
+        let d   = try #require(paths(svg).first.flatMap { attr($0, "d") })
+        #expect(d.hasSuffix("Z"))
+        #expect(points(paths(svg)[0]).count == 4)            // 3 段直線：起點 + 3 個接點（最後回到起點）
+    }
+
+    @Test("中間點有柄：前後兩段都變曲線，點數 = 2 × curveSample + 1")
+    func curvedPath() throws {
+        let objs = path([[-1, 0, 0], [0, 1, 0], [1, 0, 0]], handlesOnMiddle: ([-0.5, 1, 0], [0.5, 1, 0]), samples: 10)
+        let p    = points(try #require(paths(SVGExport.render(stage(objs), camera: frontCamera())).first))
+        #expect(p.count == 21)
+        #expect(p[10].x == 960 && p[10].y == 440)            // 中間錨點仍在路徑上
+    }
+
+    @Test("path 有一點在相機後面：整條不輸出")
+    func pathBehindCamera() {
+        let svg = SVGExport.render(stage(path([[-1, 0, 0], [0, 0, 20], [1, 0, 0]])), camera: frontCamera())
+        #expect(paths(svg).isEmpty)
+    }
 }

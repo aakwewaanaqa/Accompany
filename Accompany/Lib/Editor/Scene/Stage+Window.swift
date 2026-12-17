@@ -47,6 +47,7 @@ extension Stage {
                 .onTapGesture {
                     ws.repo.mutate { stage in
                         stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
+                        stage.objects.append(contentsOf: Primitives.path())
                     }
                     ws.repo.mutate { s in
                         let achorA = AnchorObject([ 50, 50, 0])

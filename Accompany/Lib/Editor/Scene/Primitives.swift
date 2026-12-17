@@ -31,6 +31,23 @@ enum Primitives {
         ]
     }
     
+    /// 示範用的 4 點 path（暫時：加點工具做好前，先用 ＋ 按鈕產生來看）。
+    /// 第 2 點有前後兩個柄 → 兩邊是曲線；其他段是直線
+    @MainActor
+    static func path() -> [any StageObject] {
+        let p : [AnchorObject] = [[-40, 0, 0], [-10, 30, 10], [20, 0, 20], [40, 30, -10]].map { AnchorObject($0) }
+        let back  = AnchorObject([-25, 40, 10])
+        let forth = AnchorObject([  5, 20, 10])
+        let cas = [
+            CurveAnchorObject(current: p[0].idh),
+            CurveAnchorObject(current: p[1].idh, back: back.idh, forth: forth.idh),
+            CurveAnchorObject(current: p[2].idh),
+            CurveAnchorObject(current: p[3].idh),
+        ]
+        let path = ShapePath(points: cas.map(\.idh))
+        return p + [back, forth] + cas + [path]
+    }
+
     /// 新 Stage 的預設內容：格線＋三軸（都是參數型 shape，存檔只佔一筆）
     @MainActor
     static var stagePrimitives : [any StageObject] {

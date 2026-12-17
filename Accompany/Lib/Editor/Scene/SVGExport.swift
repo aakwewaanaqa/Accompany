@@ -7,7 +7,7 @@ import Foundation
 
 /// 場景 → 單張 SVG（從場景裡的一台 CameraObject 看出去）。
 /// 純函式：不碰 Repo.s／GraphicsContext，之後 CLI 也能直接用。
-/// 只輸出使用者畫的 line／curve；grid、axis 這類編輯輔助不輸出。
+/// 只輸出使用者畫的 line／curve／path；grid、axis 這類編輯輔助不輸出。
 /// 曲線先輸出折線（取樣跟畫面一樣）：透視下貝茲曲線不保形，cubic 擬合之後再做。
 @MainActor
 enum SVGExport {
@@ -19,6 +19,7 @@ enum SVGExport {
         func world(_ id: UUID?) -> CVec3<Space.World>? {
             id.flatMap { (byId[$0] as? AnchorObject)?.pos }
         }
+        func curveAnchor(_ id: UUID) -> CurveAnchorObject? { byId[id] as? CurveAnchorObject }
         func clip(_ p: CVec3<Space.World>) -> CVec3<Space.Clip> { cam.clip(cam.view(p)) }
         func canvas(_ c: CVec3<Space.Clip>) -> CVec2<Space.Canvas>? { cam.proj(c)?.toCanvas(size) }
 
@@ -33,21 +34,20 @@ enum SVGExport {
                 return element([ca, cb], line.style)
 
             case let curve as ShapeCurve where !curve.editorHidden:
-                guard
-                    let aA = byId[curve.anchorA.id] as? CurveAnchorObject,
-                    let aB = byId[curve.anchorB.id] as? CurveAnchorObject,
-                    let p0 = world(aA.current.id),
-                    let p3 = world(aB.current.id)
-                else { return nil }
-                let rational = RationalCurve(curve.style.curveSample,
-                                             clip(p0),
-                                             world(aA.forth?.id).map(clip),
-                                             world(aB.back?.id).map(clip),
-                                             clip(p3))
                 // 有控制點跑到近裁面後面 → 整條不輸出（跟畫面一樣）
-                let ctrl = [rational.p0, rational.p1, rational.p2, rational.p3]
-                guard !ctrl.contains(where: { $0.w < cam.near }) else { return nil }
-                return element(rational.samples.compactMap(canvas), curve.style)
+                guard
+                    let aA = curveAnchor(curve.anchorA.id),
+                    let aB = curveAnchor(curve.anchorB.id),
+                    let p0 = world(aA.current.id),
+                    let p3 = world(aB.current.id),
+                    let samples = RationalCurve.segment(cam, curve.style.curveSample,
+                                                        p0, world(aA.forth?.id), world(aB.back?.id), p3)
+                else { return nil }
+                return element(samples.compactMap(canvas), curve.style)
+
+            case let path as ShapePath where !path.editorHidden:
+                guard let samples = path.clipPolyline(cam, curveAnchor, { world($0) }) else { return nil }
+                return element(samples.compactMap(canvas), path.style, closed: path.closed)
 
             default:
                 return nil
@@ -60,10 +60,11 @@ enum SVGExport {
     }
 
     /// 一條折線 → <path>
-    static func element(_ points: [CVec2<Space.Canvas>], _ style: CArtStyle) -> String? {
+    static func element(_ points: [CVec2<Space.Canvas>], _ style: CArtStyle, closed: Bool = false) -> String? {
         guard let first = points.first, points.count >= 2 else { return nil }
         let d = (["M \(num(first.x)) \(num(first.y))"]
-                 + points.dropFirst().map { "L \(num($0.x)) \(num($0.y))" }).joined(separator: " ")
+                 + points.dropFirst().map { "L \(num($0.x)) \(num($0.y))" }
+                 + (closed ? ["Z"] : [])).joined(separator: " ")
 
         var attrs = [#"d="\#(d)""#]
         if let fill = style.fillColor {
