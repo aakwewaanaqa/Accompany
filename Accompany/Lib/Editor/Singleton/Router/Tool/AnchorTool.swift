@@ -107,6 +107,7 @@ extension AnchorTool {
                         }
                     }
                 }
+                .onDeleteCommand { Router.s.deleteSelectedPoints() }   // ⌫：刪選取的點（面板跟著 focus 的文件）
                 Divider()
                 summary.padding(8)
             }

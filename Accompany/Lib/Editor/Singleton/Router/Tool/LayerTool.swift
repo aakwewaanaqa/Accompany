@@ -46,6 +46,7 @@ final class LayerTool : Tool {
                     }
                 }
             }
+            .onDeleteCommand { ws.run { ws.router.deleteSelectedShapes() } }   // ⌫：刪選取的 shape
         }
     }
 }

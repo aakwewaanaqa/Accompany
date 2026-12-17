@@ -10,7 +10,7 @@ import SwiftUI
 extension Router {
     /// onKeyPress 只會放行這些鍵。ops 陣列裡的鍵自動加入；不在 ops 裡的（onKey / onKeyToPop）列在這裡。
     var listenedKeys : Set<KeyEquivalent> {
-        Set(cameraFlyOps.map(\.key)).union(["a", "c", "e", "f", "g", "h", "v", .escape, .return, "x", "y", "z", "X", "Y", "Z"])
+        Set(cameraFlyOps.map(\.key)).union(["a", "c", "e", "f", "g", "h", "v", .escape, .return, .delete, .deleteForward, "x", "y", "z", "X", "Y", "Z"])
     }
 
     var camTarget : CVec3<Space.World>? {
