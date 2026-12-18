@@ -72,14 +72,14 @@ struct WorkspaceTests {
         try DocumentSync(repo: a.repo).load(data)
         try DocumentSync(repo: b.repo).load(data)
 
-        let lineId = sample.objects.first { $0 is ShapeLine }!.id
+        let lineId = sample.objects.first { ($0 as? ShapePath)?.name == "edge" }!.id
         a.router.layerTool.selectionIds = [lineId]
         b.router.layerTool.selectionIds = [lineId]
 
         a.run { a.router.styleTool.nudgeWidth(+5) }    // StyleTool.edit 內部用 Router.s／Repo.s
 
         func width(_ ws: Workspace) -> Double? {
-            (ws.repo.getStage().objects.first { $0.id == lineId } as? ShapeLine)?.style.strokeWidth
+            (ws.repo.getStage().objects.first { $0.id == lineId } as? ShapePath)?.style.strokeWidth
         }
         #expect(width(a) == 8)       // (2.5 + 5).rounded()
         #expect(width(b) == 2.5)
@@ -95,8 +95,8 @@ struct WorkspaceTests {
         try DocumentSync(repo: a.repo).load(data)
         try DocumentSync(repo: b.repo).load(data)
         let stage  = a.repo.getStage()
-        let lineId  = stage.objects.first { $0 is ShapeLine  }!.id
-        let curveId = stage.objects.first { $0 is ShapeCurve }!.id
+        let lineId  = stage.objects.first { ($0 as? ShapePath)?.name == "edge" }!.id
+        let curveId = stage.objects.first { ($0 as? ShapePath)?.name == "arc"  }!.id
 
         let saved = StyleClipboard.s.style
         defer { StyleClipboard.s.style = saved }
@@ -107,9 +107,9 @@ struct WorkspaceTests {
         b.router.layerTool.selectionIds = [curveId]
         b.run { b.router.styleTool.pasteStyle() }
 
-        let lineStyle  = (a.repo.getStage().objects.first { $0.id == lineId  } as? ShapeLine)?.style
-        let pasted     = (b.repo.getStage().objects.first { $0.id == curveId } as? ShapeCurve)?.style
-        let untouched  = (a.repo.getStage().objects.first { $0.id == curveId } as? ShapeCurve)?.style
+        let lineStyle  = (a.repo.getStage().objects.first { $0.id == lineId  } as? ShapePath)?.style
+        let pasted     = (b.repo.getStage().objects.first { $0.id == curveId } as? ShapePath)?.style
+        let untouched  = (a.repo.getStage().objects.first { $0.id == curveId } as? ShapePath)?.style
         #expect(pasted == lineStyle)
         #expect(untouched != lineStyle)       // A 的 curve 沒被改到
     }

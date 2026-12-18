@@ -56,10 +56,10 @@ struct DocumentSyncTests {
         try sync.load(sampleData())
         let before = try sync.save()
 
-        let lineId = repo.getStage().objects.first { $0 is ShapeLine }!.id
+        let lineId = repo.getStage().objects.first { ($0 as? ShapePath)?.name == "edge" }!.id
         repo.mutate { s in
             let i = s.objects.firstIndex { $0.id == lineId }!
-            var line = s.objects[i] as! ShapeLine
+            var line = s.objects[i] as! ShapePath
             line.style.strokeWidth = 9
             s.objects[i] = line
         }
@@ -68,7 +68,7 @@ struct DocumentSyncTests {
         let after = try sync.save()
         #expect(after != before)
         let saved = try JSONDecoder().decode(Stage.self, from: after)
-        let line  = saved.objects.first { $0.id == lineId } as? ShapeLine
+        let line  = saved.objects.first { $0.id == lineId } as? ShapePath
         #expect(line?.style.strokeWidth == 9)
     }
 

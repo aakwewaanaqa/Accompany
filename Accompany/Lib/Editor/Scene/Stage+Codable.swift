@@ -13,20 +13,24 @@ enum StageKinds {
     static let table : [(kind: String, type: any StageObject.Type)] = [
         ("anchor",      AnchorObject.self),
         ("curveAnchor", CurveAnchorObject.self),
-        ("line",        ShapeLine.self),
-        ("curve",       ShapeCurve.self),
         ("path",        ShapePath.self),
         ("grid",        GridShape.self),
         ("axis",        AxisShape.self),
         ("camera",      CameraObject.self),
     ]
 
+    /// 只用來讀舊檔：讀進來後 Stage.migrateLegacy 會換成新的型別，不會再存成這些 kind
+    static let legacy : [(kind: String, type: any StageObject.Type)] = [
+        ("line",        ShapeLine.self),
+        ("curve",       ShapeCurve.self),
+    ]
+
     static func kind(of obj: any StageObject) -> String? {
         let t = ObjectIdentifier(Swift.type(of: obj))
-        return table.first { ObjectIdentifier($0.type) == t }?.kind
+        return (table + legacy).first { ObjectIdentifier($0.type) == t }?.kind
     }
     static func typeFor(_ kind: String) -> (any StageObject.Type)? {
-        table.first { $0.kind == kind }?.type
+        (table + legacy).first { $0.kind == kind }?.type
     }
 }
 
@@ -70,8 +74,26 @@ extension Stage : @MainActor Codable {
 
     init(from decoder: Decoder) throws {
         let c   = try decoder.container(keyedBy: CodingKeys.self)
-        objects = try c.decode([TaggedObject].self, forKey: .objects).map(\.object)
+        objects = Stage.migrateLegacy(try c.decode([TaggedObject].self, forKey: .objects).map(\.object))
         prefs   = try c.decode(EditorPrefs.self, forKey: .prefs)
+    }
+
+    /// 舊檔的 line／curve → 鎖兩點的 path（id、名稱、樣式、隱藏都保留，位置也不變）。
+    /// line 原本直接指向 anchor，所以補兩個 curve anchor；curve 原本就有 curve anchor，直接沿用
+    static func migrateLegacy(_ objects: [any StageObject]) -> [any StageObject] {
+        objects.flatMap { obj -> [any StageObject] in
+            switch obj {
+            case let l as ShapeLine:
+                let a = CurveAnchorObject(current: l.anchorA), b = CurveAnchorObject(current: l.anchorB)
+                return [a, b, ShapePath(id: l.id, editorHidden: l.editorHidden, name: l.name,
+                                        points: [a.idh, b.idh], style: l.style, pointLimit: 2)]
+            case let c as ShapeCurve:
+                return [ShapePath(id: c.id, editorHidden: c.editorHidden, name: c.name,
+                                  points: [c.anchorA, c.anchorB], style: c.style, pointLimit: 2)]
+            default:
+                return [obj]
+            }
+        }
     }
 }
 
