@@ -17,6 +17,7 @@ extension Stage {
         /// 這個視窗自己的 Workspace：這裡一律用 ws，不用 Repo.s／Router.s（那是 focus 中的文件）
         @Environment(Workspace.self) var ws
         @FocusState var focusingWindow : String?
+        @State var lastPinch : CGFloat = 1          // 捏合手勢上一次的倍率：每次只拿變化量
         
         var stage     : Stage { ws.repo.getStage() }
         
@@ -106,6 +107,16 @@ extension Stage {
                         ws.router.stateTree.run(.pulse)
                     }
             })
+            // 觸控板捏合：張開往前、捏合往後
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .onChanged { value in
+                        let factor = value.magnification / lastPinch
+                        lastPinch  = value.magnification
+                        ws.run { ws.router.cameraPinch(factor) }
+                    }
+                    .onEnded { _ in lastPinch = 1 }
+            )
             .onContinuousHover(perform: { phase in
                 switch phase {
                 case .active(let cg): ws.run { ws.router.canvasTool.setCursor(cg.toCVec2(Space.Canvas.self)) }

@@ -72,6 +72,15 @@ extension Router {
         }
     }
 
+    /// 觸控板捏合：張開往前、捏合往後，只沿視線移動（數學在 Camera.dollied）。factor = 這一小段的倍率變化
+    func cameraPinch(_ factor: Double) {
+        guard let target = self.camTarget else { return }   // camTarget 會讀 Repo，先在 drawCall 外算好
+        repo.drawCall {
+            let cam = self.canvasTool.camera
+            self.canvasTool.camera.pos = cam.dollied(factor: factor, target: target, minDist: cam.near + self.initArgs.dollyMinDist)
+        }
+    }
+
     func makeCameraFlyOps() -> [OnKeyCallOp] { [
         /// Camera pan
         OnKeyCallOp(key: "o", onTrigger: { self.repo.drawCall { 
