@@ -116,7 +116,7 @@ extension Router {
 extension Router {
     /// 拖曳模式成立的條件。取消時 undo 群組會關掉 → 各層拖曳模式（含鎖軸／鎖平面）一路彈回選點模式
     var isDragging : Bool {
-        repo.isUndoGroupOpen && anchorTool.hasSelection && focusTool.focusing == "stage.detail.canvas"
+        repo.isUndoGroupOpen && anchorTool.hasSelection && focusTool.isCanvas
     }
 
     /// Esc／⌘Z：取消這次拖曳，點回到拖曳前（不留 redo、不算一步 undo）

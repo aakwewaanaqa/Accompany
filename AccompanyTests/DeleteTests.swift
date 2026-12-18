@@ -100,7 +100,7 @@ struct DeleteTests {
         let f  = fixture()
         let ws = Workspace()
         ws.repo.load(f.stage)
-        ws.router.focusTool.focusing   = "stage.detail.canvas"
+        ws.router.focusTool.focusing   = FocusTool.canvas
         ws.router.layerTool.selectionIds = [f.path.id]
         return (ws, f)
     }
@@ -207,7 +207,7 @@ extension DeleteTests {
         let f  = fixture()
         let (extra, l) = layered()
         ws.repo.mutate { $0 = f.stage; $0.objects += extra.objects.filter { !($0 is GridShape || $0 is AxisShape) } }
-        ws.router.focusTool.focusing = "stage.detail.canvas"
+        ws.router.focusTool.focusing = FocusTool.canvas
 
         ws.run { ws.router.selectAll() }
         #expect(ws.router.layerTool.selectionIds == Set([f.path.id] + l))
@@ -223,7 +223,7 @@ extension DeleteTests {
         let ws = Workspace()
         let f  = fixture()
         ws.repo.mutate { $0 = f.stage }
-        ws.router.focusTool.focusing = "stage.detail.canvas"
+        ws.router.focusTool.focusing = FocusTool.canvas
         ws.router.layerTool.selectionIds  = [f.path.id]
         ws.router.anchorTool.selectionIds = [f.anchors[0].id]
         ws.run { ws.router.deleteCommand() }

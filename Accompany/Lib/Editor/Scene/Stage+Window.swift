@@ -52,7 +52,7 @@ extension Stage {
                 .padding(.init(top: 0, leading: 4, bottom: 4, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Divider()
-                LayerTool.Window(stage: stage).padding().frame(maxHeight: .infinity)
+                LayerTool.Window(stage: stage, focus: $focusingWindow).padding().frame(maxHeight: .infinity)
             }.padding()
         }
         
@@ -86,11 +86,17 @@ extension Stage {
                     if let frame = preview?.frame { Self.drawPreviewMask(ctx, size, frame) }
                 }
             }
+            // ⌘1／⌘0（或 Layer 裡按 Esc）送來的請求 → 改自己的 focus
+            .onChange(of: ws.router.focusTool.request) { _, request in
+                guard let request else { return }
+                focusingWindow = request
+                ws.router.focusTool.request = nil
+            }
             .onChange(of: self.focusingWindow, initial: true) { oldValue, newValue in
                 ws.router.focusTool.focusing = newValue
             }
             .focusable()
-            .focused($focusingWindow, equals: "stage.detail.canvas")
+            .focused($focusingWindow, equals: FocusTool.canvas)
             .gesture(
                 SpatialTapGesture().onEnded { event in
                     let p   = event.location.toCVec2(Space.Canvas.self)

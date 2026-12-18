@@ -79,6 +79,13 @@ struct EditorCommands : Commands {
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(ws.repo.getStage().firstCamera == nil)
         }
+        // 跳到文件視窗的某一塊（JetBrains 式：⌘1 = 側邊工具視窗，Esc／⌘0 回到編輯區）
+        CommandGroup(after: .sidebar) {
+            Button("Focus Layer")  { ws.router.focusTool.request = FocusTool.layer }
+                .keyboardShortcut("1", modifiers: [.command])
+            Button("Focus Canvas") { ws.router.focusTool.request = FocusTool.canvas }
+                .keyboardShortcut("0", modifiers: [.command])
+        }
         CommandMenu("Format") {
             let style    = ws.router.styleTool
             let hasShape = ws.run { !style.selectedStyles.isEmpty }

@@ -10,7 +10,7 @@ extension Router {
     /// 構圖是固定的：相機移動的鍵不作用；繪圖鍵照常可用（f 除外，見 previewDrawingOps）。v 或 Esc 離開
     func cameraPreview() -> StateChain {
         StateChain { self.stateTag = Router.previewTag }
-        .guarder { self.repo.getStage().firstCamera != nil && self.focusTool.focusing == "stage.detail.canvas" }
+        .guarder { self.repo.getStage().firstCamera != nil && self.focusTool.isCanvas }
         .onKeyToPopAfterEntry("v")
         .onKeyToPop(.escape)
         .onKeyCall(self.previewDrawingOps)

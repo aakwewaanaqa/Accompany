@@ -41,6 +41,7 @@ A macOS editor for drawing **vector paths in 3D space**. You draw multi-point B�
 | Pan camera | `o` / `l` (up / down), `k` / `;` (left / right), `O` / `L` (forward / back) |
 | Orbit camera around selection | `K` / `:` |
 | Scroll | pan · `Shift`: orbit + dolly · `Option`: look around |
+| Focus the layer list · the canvas | `⌘1` · `⌘0` (or `Esc` in the layer list) |
 | Undo · Redo | `⌘Z` · `⇧⌘Z` |
 | Export SVG | `⇧⌘E` |
 | Anchor · Style panels | `⌥⌘A` · `⌥⌘P` |

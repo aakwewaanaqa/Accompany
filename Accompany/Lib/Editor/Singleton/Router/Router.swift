@@ -50,13 +50,13 @@ final class Router {
         self.repo = repo
         stateTree = StateTree {
             StateChain { self.stateTag = "camera.controlling"; self.repo.endUndoGroup() }
-            .guarder { self.focusTool.focusing == "stage.detail.canvas" }
+            .guarder { self.focusTool.isCanvas }
             .addRouterCamControls(self)
             .onKeyCall(self.drawingOps)
             .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
                 StateChain { self.stateTag = "anchor.selected"; self.repo.endUndoGroup() }
-                .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
+                .guarder { self.anchorTool.hasSelection && self.focusTool.isCanvas }
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
                 .addRouterCamControls(self)
                 .onKeyCall(self.drawingOps)       // a：焦點 = 選取的點 → 新點跟它同深度

@@ -23,6 +23,7 @@ final class LayerTool : Tool {
     /// shape 清單。用 macOS 原生 List selection：⌘ 點擊加減、Shift 範圍選、方向鍵移動
     struct Window : View {
         let stage : Stage
+        var focus : FocusState<String?>.Binding     // 跟畫布共用文件視窗的 focus（⌘1 跳過來、Esc 跳回畫布）
         @Environment(Workspace.self) var ws      // 在文件視窗裡：用自己的，不用 Router.s
         var tool  : LayerTool { ws.router.layerTool }
 
@@ -47,6 +48,8 @@ final class LayerTool : Tool {
                 }
             }
             .onDeleteCommand { ws.run { ws.router.deleteSelectedShapes() } }   // ⌫：刪選取的 shape
+            .focused(focus, equals: FocusTool.layer)
+            .onExitCommand { ws.router.focusTool.request = FocusTool.canvas }   // Esc：跳回畫布（JetBrains 式）
         }
     }
 }

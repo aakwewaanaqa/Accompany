@@ -18,7 +18,7 @@ struct DragCancelTests {
         let ws = Workspace()
         let a  = AnchorObject([0, 0, 0])
         ws.repo.mutate { $0.objects.append(a) }             // 步驟 1
-        ws.router.focusTool.focusing     = "stage.detail.canvas"
+        ws.router.focusTool.focusing     = FocusTool.canvas
         ws.router.anchorTool.selectionIds = [a.id]
         ws.run { ws.router.stateTree.run(.pulse) }
         return (ws, a)

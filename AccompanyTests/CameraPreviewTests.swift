@@ -37,7 +37,7 @@ struct CameraPreviewTests {
     func workspace(withCamera: Bool) -> Workspace {
         let ws = Workspace()
         if withCamera { ws.repo.mutate { $0.objects.append(frontCamera()) } }
-        ws.router.focusTool.focusing = "stage.detail.canvas"
+        ws.router.focusTool.focusing = FocusTool.canvas
         return ws
     }
 
