@@ -120,3 +120,18 @@ extension Stage {
         }
     }
 }
+
+extension Stage {
+    /// f 要正對的點：選了點 → 那些點的位置；沒選點 → paths 上的所有點（含柄）
+    func facePoints(selection ids: Set<UUID>, paths pathIds: [UUID]) -> [CVec3<Space.World>] {
+        let byId = Dictionary(objects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func pos(_ id: UUID?) -> CVec3<Space.World>? { id.flatMap { (byId[$0] as? AnchorObject)?.pos } }
+
+        let selected = ids.compactMap { pos($0) }
+        if !selected.isEmpty { return selected }
+        return pathIds
+            .compactMap { byId[$0] as? ShapePath }
+            .flatMap { $0.points.compactMap { byId[$0.id] as? CurveAnchorObject } }
+            .flatMap { [pos($0.current.id), pos($0.back?.id), pos($0.forth?.id)].compactMap { $0 } }
+    }
+}
