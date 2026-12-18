@@ -22,13 +22,14 @@ A macOS editor for drawing **vector paths in 3D space**. You draw multi-point B�
 - **Single source of truth with undo.** The whole scene is one value-type `Stage` with a single `mutate` entry point (Redux-style). Undo/redo are just snapshots of that value; a whole drag collapses into one step.
 - **Modal, keyboard-first input.** A Vim-like state tree of modes (camera → selection → drag → axis/plane lock → camera preview), where the same key can mean different things per mode.
 - **Real documents, multiple windows.** `DocumentGroup` with a custom `.accompany` UTType and tagged JSON. Each window owns a `Workspace` (scene, tools, input state), menus follow the focused window through `@FocusedValue`, and panels follow the focused document.
-- **Tested with Swift Testing.** 80 tests covering save/load round-trips, SVG geometry, drawing tools, plane fitting, deletion, undo and workspace isolation.
+- **Tested with Swift Testing.** 107 tests covering save/load round-trips, SVG geometry, drawing tools, plane fitting, deletion, undo and workspace isolation.
 
 ## Controls
 
 | Action | Keys |
 |---|---|
 | Add a point (extends the selected path, or starts a new one) | `a` |
+| Add a line, curve, circle or camera facing the view | `+` in the sidebar |
 | Grow / remove a smooth pair of handles on the selected point | `h` |
 | Make the handles collinear · equal length | `c` · `e` |
 | Close / open the selected path | `z` |

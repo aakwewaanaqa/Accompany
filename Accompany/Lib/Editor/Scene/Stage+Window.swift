@@ -34,38 +34,28 @@ extension Stage {
         var sidebar: some View {
             VStack(alignment: .leading) {
                 HStack {
-                    let _ = ws.router.stateTree
-                    Image(systemName: "plus")
+                    // ＋ 選單：新物件放在焦點、正對相機（數學在 Router.addShape）
+                    Menu {
+                        ForEach(NewShape.allCases, id: \.self) { kind in
+                            Button(kind.label) { ws.run { ws.router.addShape(kind) } }
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
                     Spacer().frame(width: 8)
-                    Image(systemName: "camera")
-                        .contentShape(Rectangle())
-                        .onTapGesture { addCamera() }
+                    Button { ws.run { ws.router.addShape(.camera) } } label: { Image(systemName: "camera") }
+                        .buttonStyle(.borderless)
                 }
                 .padding(.init(top: 0, leading: 4, bottom: 4, trailing: 0))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    // 示範用：一條曲線、一條 4 點 path、一條線段（按一下 = 一步 undo）
-                    ws.repo.mutate { stage in
-                        stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
-                        stage.objects.append(contentsOf: Primitives.path())
-                        stage.objects.append(contentsOf: Primitives.segment([50, 50, 0], [-50, 0, 0]))
-                    }
-                }
                 Divider()
                 LayerTool.Window(stage: stage).padding().frame(maxHeight: .infinity)
             }.padding()
         }
         
-        /// 新相機 = 目前的編輯視角（先在 mutate 外讀好）
-        func addCamera() {
-            let view  = ws.router.canvasTool.camera
-            let count = stage.objects.filter { $0 is CameraObject }.count
-            ws.repo.mutate { s in
-                s.objects.append(CameraObject(name: "camera \(count + 1)", from: view))
-            }
-        }
-
         /// 相機預覽的畫框：框外變暗、框線
         static func drawPreviewMask(_ ctx: GraphicsContext, _ size: CGSize, _ frame: CGRect) {
             var outside = Path(CGRect(origin: .zero, size: size))

@@ -5,33 +5,24 @@
 //  Created by 鄭小馬 on 2026/11/29.
 //
 
+import simd
+
+/// 新物件的形狀。全部都是 ShapePath（線段、曲線是鎖兩點的 path）。
+/// 位置用一個「畫板」描述：中心、右方、上方、大小 → ＋ 選單傳相機的右／上，新物件就正對相機
 enum Primitives {
-    @MainActor
-    static func curve(_ hidden : Bool, _ p0 : CVec3<Space.World>, _ p3 : CVec3<Space.World>) -> [any StageObject] {
-        let ap0 = AnchorObject(hidden, p0.raw)
-        let ap3 = AnchorObject(hidden, p3.raw)
-        let (ap1, ap2) : (AnchorObject, AnchorObject) = {
-            let p0ToP3 = p3 - p0
-            let mid = p0 + p0ToP3 * 0.5 + [0, -25, 0]
-            let p1  = p0.lerp(mid, 0.5) + [0, -10, 0]
-            let p2  = p3.lerp(mid, 0.5) + [0, -10, 0]
-            let ap1 = AnchorObject(hidden, p1.raw)
-            let ap2 = AnchorObject(hidden, p2.raw)
-            return (ap1, ap2)
-        }()
-        
-        let curveA = CurveAnchorObject(editorHidden: hidden, current: ap0.idh, forth: ap1.idh)
-        let curveB = CurveAnchorObject(editorHidden: hidden, current: ap3.idh, back: ap2.idh)
-        // 兩點的曲線 = 鎖兩點的 path
-        let shape = ShapePath(editorHidden: hidden, name: "new curve", points: [curveA.idh, curveB.idh], pointLimit: 2)
-        
-        return [
-            ap0, ap1, ap2, ap3,
-            curveA, curveB,
-            shape
-        ]
+    /// 畫板：center 是中心，right／up 是單位向量，size 是大約的半寬
+    struct Frame {
+        var center : CVec3<Space.World>
+        var right  : CVec3<Space.World>
+        var up     : CVec3<Space.World>
+        var size   : Double
+
+        /// 畫板上的點：x、y 以 size 為單位
+        func at(_ x: Double, _ y: Double) -> CVec3<Space.World> {
+            center + right * (x * size) + up * (y * size)
+        }
     }
-    
+
     /// 線段 = 鎖兩點、沒有柄的 path
     @MainActor
     static func segment(_ a: CVec3<Space.World>, _ b: CVec3<Space.World>, name: String = "new line") -> [any StageObject] {
@@ -40,21 +31,39 @@ enum Primitives {
         return [pa, pb, ca, cb, ShapePath(name: name, points: [ca.idh, cb.idh], pointLimit: 2)]
     }
 
-    /// 示範用的 4 點 path（暫時：加點工具做好前，先用 ＋ 按鈕產生來看）。
-    /// 第 2 點有前後兩個柄 → 兩邊是曲線；其他段是直線
+    /// 橫的線段
     @MainActor
-    static func path() -> [any StageObject] {
-        let p : [AnchorObject] = [[-40, 0, 0], [-10, 30, 10], [20, 0, 20], [40, 30, -10]].map { AnchorObject($0) }
-        let back  = AnchorObject([-25, 40, 10])
-        let forth = AnchorObject([  5, 20, 10])
-        let cas = [
-            CurveAnchorObject(current: p[0].idh),
-            CurveAnchorObject(current: p[1].idh, back: back.idh, forth: forth.idh),
-            CurveAnchorObject(current: p[2].idh),
-            CurveAnchorObject(current: p[3].idh),
-        ]
-        let path = ShapePath(points: cas.map(\.idh))
-        return p + [back, forth] + cas + [path]
+    static func line(_ f: Frame) -> [any StageObject] {
+        segment(f.at(-1, 0), f.at(1, 0))
+    }
+
+    /// 往上拱的一條曲線（鎖兩點，兩端各一根柄）
+    @MainActor
+    static func curve(_ f: Frame) -> [any StageObject] {
+        let p0 = AnchorObject(f.at(-1, 0).raw), p3 = AnchorObject(f.at(1, 0).raw)
+        let p1 = AnchorObject(f.at(-0.5, 0.8).raw), p2 = AnchorObject(f.at(0.5, 0.8).raw)
+        let a  = CurveAnchorObject(current: p0.idh, forth: p1.idh)
+        let b  = CurveAnchorObject(current: p3.idh, back: p2.idh)
+        return [p0, p1, p2, p3, a, b, ShapePath(name: "new curve", points: [a.idh, b.idh], pointLimit: 2)]
+    }
+
+    /// 圓：4 個點的封閉 path，每點一對共線等長的柄（標準的 4 段 cubic 近似圓）
+    @MainActor
+    static func circle(_ f: Frame) -> [any StageObject] {
+        let k = 0.5522847498   // 4·(√2−1)/3：柄長／半徑
+        var objs : [any StageObject] = []
+        var cas  : [IdH<CurveAnchorObject>] = []
+        // 從右邊開始逆時針：右、上、左、下。切線方向 = 逆時針轉 90°
+        for (x, y) in [(1.0, 0.0), (0, 1), (-1, 0), (0, -1)] {
+            let (tx, ty) = (-y, x)
+            let p     = AnchorObject(f.at(x, y).raw)
+            let back  = AnchorObject(f.at(x - tx * k, y - ty * k).raw)
+            let forth = AnchorObject(f.at(x + tx * k, y + ty * k).raw)
+            let ca    = CurveAnchorObject(current: p.idh, back: back.idh, forth: forth.idh)
+            objs += [p, back, forth, ca]
+            cas.append(ca.idh)
+        }
+        return objs + [ShapePath(name: "new circle", points: cas, closed: true)]
     }
 
     /// 新 Stage 的預設內容：格線＋三軸（都是參數型 shape，存檔只佔一筆）
