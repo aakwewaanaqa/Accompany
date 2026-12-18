@@ -45,22 +45,11 @@ extension Stage {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    // 示範用：一條曲線、一條 4 點 path、一條線段（按一下 = 一步 undo）
                     ws.repo.mutate { stage in
                         stage.objects.append(contentsOf: Primitives.curve(false, [50, 50, 0], [-50, 0, 0]))
                         stage.objects.append(contentsOf: Primitives.path())
-                    }
-                    ws.repo.mutate { s in
-                        let achorA = AnchorObject([ 50, 50, 0])
-                        let achorB = AnchorObject([-50,  0, 0])
-                        let shape  = ShapeLine(
-                            anchorA: achorA.idh,
-                            anchorB: achorB.idh,
-                        )
-                        s.objects.append(contentsOf: [
-                            achorA,
-                            achorB,
-                            shape
-                        ] as [any StageObject])
+                        stage.objects.append(contentsOf: Primitives.segment([50, 50, 0], [-50, 0, 0]))
                     }
                 }
                 Divider()

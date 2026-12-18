@@ -22,7 +22,8 @@ enum Primitives {
         
         let curveA = CurveAnchorObject(editorHidden: hidden, current: ap0.idh, forth: ap1.idh)
         let curveB = CurveAnchorObject(editorHidden: hidden, current: ap3.idh, back: ap2.idh)
-        let shape = ShapeCurve(editorHidden: hidden, anchorA: curveA.idh, anchorB: curveB.idh)
+        // 兩點的曲線 = 鎖兩點的 path
+        let shape = ShapePath(editorHidden: hidden, name: "new curve", points: [curveA.idh, curveB.idh], pointLimit: 2)
         
         return [
             ap0, ap1, ap2, ap3,
@@ -31,6 +32,14 @@ enum Primitives {
         ]
     }
     
+    /// 線段 = 鎖兩點、沒有柄的 path
+    @MainActor
+    static func segment(_ a: CVec3<Space.World>, _ b: CVec3<Space.World>, name: String = "new line") -> [any StageObject] {
+        let pa = AnchorObject(a.raw), pb = AnchorObject(b.raw)
+        let ca = CurveAnchorObject(current: pa.idh), cb = CurveAnchorObject(current: pb.idh)
+        return [pa, pb, ca, cb, ShapePath(name: name, points: [ca.idh, cb.idh], pointLimit: 2)]
+    }
+
     /// 示範用的 4 點 path（暫時：加點工具做好前，先用 ＋ 按鈕產生來看）。
     /// 第 2 點有前後兩個柄 → 兩邊是曲線；其他段是直線
     @MainActor
