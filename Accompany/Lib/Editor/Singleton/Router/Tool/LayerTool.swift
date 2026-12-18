@@ -11,7 +11,9 @@ import SwiftUI
 /// 目前是 shape 的平面清單；之後 GroupObject 再長出樹
 @Observable
 final class LayerTool : Tool {
-    var selectionIds : Set<UUID> = []
+    /// 選取真的變了 → selectionRevision 加一（Router.camTarget 用它判斷「重新選取過」）
+    var selectionIds : Set<UUID> = [] { didSet { if oldValue != selectionIds { selectionRevision &+= 1 } } }
+    private(set) var selectionRevision = 0
     var stage        : Stage     { Repo.s.getStage() }
 
     var selectedShapes : [any StageShape] {

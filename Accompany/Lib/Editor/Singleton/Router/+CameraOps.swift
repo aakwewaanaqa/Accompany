@@ -14,22 +14,36 @@ extension Router {
         Set(cameraFlyOps.map(\.key) + drawingOps.map(\.key)).union(Router.modeKeys).subtracting(Router.commandKeys)
     }
 
+    /// orbit／拉近拉遠的目標點 = 選取的中心 + 平移累積的偏移。
+    /// 偏移只在「選取跟累積時一樣」才算 → 重新選取就自動回到選取中心，不用在選取變化時清空
     var camTarget : CVec3<Space.World>? {
-        if self.anchorTool.isSingleSelection {
-            return self.anchorTool.selected?.anchor.get()?.pos
+        selectionCenter + (panSelection == selectionKey ? panOffset : [0, 0, 0].cv3())
+    }
+
+    /// 選取的中心：選了點 → 點的中心；沒選點 → 選取 shape 的所有把手中心；什麼都沒選 → 原點
+    var selectionCenter : CVec3<Space.World> {
+        if self.anchorTool.isSingleSelection, let pos = self.anchorTool.selected?.anchor.get()?.pos {
+            return pos
         }
-        else if self.anchorTool.isMultiSelection {
-            return self.anchorTool.selectionSet.compactMap { $0.anchor.get()?.pos }.center
+        if self.anchorTool.isMultiSelection {
+            let ps = self.anchorTool.selectionSet.compactMap { $0.anchor.get()?.pos }
+            if !ps.isEmpty { return ps.center }
         }
-        
-        // 沒選點：對準選取 shape 的所有把手中心；什麼都沒選就原點
         let handles = self.anchorTool.renderedHandle.compactMap { $0.anchor.get()?.pos }
         return handles.isEmpty ? [0, 0, 0].cv3() : handles.center
     }
 
-    /// 相機平移的唯一入口。不 clamp：相機限制位置會在 orbit／dolly 時卡住。要在 drawCall 裡呼叫。
+    /// 目前選取的版本（點、shape 各一個計數）：選取改過就不同，取消再選回同一批也算不同
+    private var selectionKey : [Int] {
+        [anchorTool.selectionRevision, layerTool.selectionRevision]
+    }
+
+    /// 相機平移的唯一入口：相機和 orbit 目標一起移（Blender 式）。不 clamp：相機限制位置會在 orbit／dolly 時卡住。
+    /// 要在 drawCall 裡呼叫。拉近拉遠不走這裡（目標不能跟著跑），直接改 camera.pos
     func panCamera(_ v: CVec3<Space.World>) {
         canvasTool.camera.pos += v
+        if panSelection != selectionKey { panSelection = selectionKey; panOffset = [0, 0, 0].cv3() }
+        panOffset += v
     }
 
     /// scroll 控制相機：平移；Shift = 左右繞 target、上下拉近拉遠。多個狀態共用。
@@ -68,7 +82,7 @@ extension Router {
             let minDist = self.canvasTool.camera.near + self.initArgs.dollyMinDist
             let newDist = max(dist * pow(self.initArgs.scrollDepthRate, locked.y), minDist)
             guard dist > 0 else { return }
-            self.panCamera(target + offset * (newDist / dist) - pos)
+            self.canvasTool.camera.pos = target + offset * (newDist / dist)   // 拉近拉遠：目標不動，不走 panCamera
         }
     }
 

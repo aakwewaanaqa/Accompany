@@ -10,7 +10,9 @@ import SwiftUI
 @MainActor
 final class AnchorTool : Tool {
     var renderedHandle : [RenderedHandle] = []
-    var selectionIds : Set<UUID> = []
+    /// 選取真的變了 → selectionRevision 加一（Router.camTarget 用它判斷「重新選取過」）
+    var selectionIds : Set<UUID> = [] { didSet { if oldValue != selectionIds { selectionRevision &+= 1 } } }
+    private(set) var selectionRevision = 0
     var selectionSet : Set<RenderedHandle> {
         Set(renderedHandle.filter({ selectionIds.contains($0.id) }))
     }

@@ -31,6 +31,10 @@ final class Router {
     @ObservationIgnored lazy var cameraFlyOps : [OnKeyCallOp] = makeCameraFlyOps()
     @ObservationIgnored lazy var drawingOps   : [OnKeyCallOp] = makeDrawingOps()
 
+    /// 平移帶著走的 orbit 目標偏移（見 camTarget）。panSelection = 累積偏移時的選取版本；重新選取過，偏移就不算了
+    var panOffset    : CVec3<Space.World> = [0, 0, 0].cv3()
+    var panSelection : [Int] = [0, 0]
+
     var stateTag  : String = ""
     var stateTree = StateTree()
         
