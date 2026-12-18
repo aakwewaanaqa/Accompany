@@ -133,4 +133,21 @@ struct AddPointTests {
         let p = try #require(paths(ws).first.flatMap { positions(ws, $0).first })
         #expect(abs(p.z) < 1e-9)
     }
+
+    @Test("選了鎖滿的 path（線段）：不接上去，新建一條")
+    func fullPathStartsNew() throws {
+        let ws = workspace()
+        let a = AnchorObject([0, 0, 0]), b = AnchorObject([1, 0, 0])
+        let ca = CurveAnchorObject(current: a.idh), cb = CurveAnchorObject(current: b.idh)
+        let segment = ShapePath(points: [ca.idh, cb.idh], pointLimit: 2)
+        ws.repo.mutate { $0.objects += [a, b, ca, cb, segment] as [any StageObject] }
+        ws.router.layerTool.selectionIds = [segment.id]
+
+        ws.run { ws.router.addPoint(at: CVec2(raw: [960, 540])) }
+
+        #expect(paths(ws).count == 2)
+        let kept = try #require(paths(ws).first { $0.id == segment.id })
+        #expect(kept.points.count == 2)
+        #expect(ws.router.layerTool.selectionIds != [segment.id])     // 選取換成新的那條
+    }
 }

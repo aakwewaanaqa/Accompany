@@ -159,3 +159,20 @@ extension DeleteTests {
         #expect(ws.repo.revision == 1)
     }
 }
+
+extension DeleteTests {
+    @Test("鎖點數量的 path（線段）刪錨點：整個刪掉；刪柄照常")
+    func lockedPathDelete() {
+        let a = AnchorObject([0, 0, 0]), b = AnchorObject([1, 0, 0]), h = AnchorObject([0.5, 1, 0])
+        let ca = CurveAnchorObject(current: a.idh, forth: h.idh), cb = CurveAnchorObject(current: b.idh)
+        let segment = ShapePath(points: [ca.idh, cb.idh], pointLimit: 2)
+
+        var s = Stage(); s.objects = [a, b, h, ca, cb, segment]
+        s.deletePoints([h.id])                              // 刪柄：線段還在
+        #expect(path(s, segment.id)?.points.count == 2)
+
+        s.deletePoints([a.id])                              // 刪錨點：整個刪掉
+        #expect(path(s, segment.id) == nil)
+        #expect(!s.objects.contains { $0 is AnchorObject || $0 is CurveAnchorObject })
+    }
+}

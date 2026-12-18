@@ -11,6 +11,7 @@ extension Stage {
 
     /// 刪選取的點（AnchorObject id）：
     /// - path 的錨點 → 整個點拿掉（含兩根柄），前後兩段直接接起來；點刪光 → path 也刪
+    /// - 鎖點數量的 path（例如線段）的錨點 → 少一點就不成形，整個 shape 刪掉
     /// - 柄端點 → 只拿掉那根柄
     /// - line／curve 的端點 → 少一點就不成形，整個 shape 刪掉
     mutating func deletePoints(_ ids: Set<UUID>) {
@@ -41,8 +42,9 @@ extension Stage {
                     candidates.formUnion([ca.id, ca.current.id, ca.back?.id, ca.forth?.id].compactMap { $0 })
                     return false
                 }
-                if path.points.isEmpty            { removeShapes.insert(path.id) }
-                else if path.points.count < before { pathUpdates[path.id] = path }
+                let removedAny = path.points.count < before
+                if path.points.isEmpty || (removedAny && path.pointLimit != nil) { removeShapes.insert(path.id) }
+                else if removedAny { pathUpdates[path.id] = path }
 
             case let curve as ShapeCurve:
                 for h in [curve.anchorA, curve.anchorB] {

@@ -7,7 +7,8 @@ import SwiftUI
 
 /// 多個 anchor 串成的 3D path（像 SVG 的 path）：每一段是一條 3D cubic。
 /// 第 i 段 = points[i] 的 current → forth 柄 → points[i+1] 的 back 柄 → current；兩個柄都沒有就是直線。
-/// closed = 最後一點再接回第一點
+/// closed = 最後一點再接回第一點。
+/// pointLimit = 鎖點數量（例如 2 = 線段）：滿了 a 不會接上去，刪錨點會整個 shape 一起刪
 @MainActor
 struct ShapePath     : StageObject, StageShape, ShapeRenderable {
     var id           : UUID   = UUID()
@@ -16,6 +17,10 @@ struct ShapePath     : StageObject, StageShape, ShapeRenderable {
     var points       : [IdH<CurveAnchorObject>] = []
     var closed       : Bool   = false
     var style        : CArtStyle = CArtStyle()
+    var pointLimit   : Int?   = nil      // nil = 不限；舊檔沒有這個欄位 → nil
+
+    /// 鎖了點數而且已經滿了
+    var isFull : Bool { pointLimit.map { points.count >= $0 } ?? false }
 
     typealias Segment = (p0: CVec3<Space.World>, p1: CVec3<Space.World>?, p2: CVec3<Space.World>?, p3: CVec3<Space.World>)
 

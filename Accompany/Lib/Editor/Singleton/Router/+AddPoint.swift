@@ -13,9 +13,9 @@ extension Router {
         let rc = canvasTool.rc                    // 上一幀的相機、畫布大小、焦點
         guard let pos = HandleKind.free.solve(rc.focus, canv, rc) else { return }   // 求不出來（視線跟平面平行）→ 不加
 
-        // 先在 mutate 外讀好：選了「剛好一條」path 才接上去
+        // 先在 mutate 外讀好：選了「剛好一條」、而且沒鎖滿的 path 才接上去；否則新建
         let shapes = layerTool.selectedShapes
-        let target = shapes.count == 1 ? shapes.first as? ShapePath : nil
+        let target = shapes.count == 1 ? (shapes.first as? ShapePath).flatMap { $0.isFull ? nil : $0 } : nil
 
         let anchor = AnchorObject(pos.raw)
         let point  = CurveAnchorObject(current: anchor.idh)
