@@ -38,12 +38,27 @@ extension Router {
         [anchorTool.selectionRevision, layerTool.selectionRevision]
     }
 
-    /// 相機平移的唯一入口：相機和 orbit 目標一起移（Blender 式）。不 clamp：相機限制位置會在 orbit／dolly 時卡住。
+    /// 相機平移的唯一入口：相機和 orbit 目標一起移（Blender／Unity 式）。不 clamp：相機限制位置會在 orbit／dolly 時卡住。
     /// 要在 drawCall 裡呼叫。拉近拉遠不走這裡（目標不能跟著跑），直接改 camera.pos
     func panCamera(_ v: CVec3<Space.World>) {
         canvasTool.camera.pos += v
+        shiftTarget(v)
+    }
+
+    /// 只移 orbit 目標（相機不動）。重新選取過 → 偏移先歸零再累積
+    func shiftTarget(_ v: CVec3<Space.World>) {
         if panSelection != selectionKey { panSelection = selectionKey; panOffset = [0, 0, 0].cv3() }
         panOffset += v
+    }
+
+    /// 原地轉頭（Unity Scene view 的飛行模式）：目標以相機為圓心跟著轉，留在畫面上同一個位置、距離不變。
+    /// 要在 drawCall 裡呼叫；target 先在外面算好（camTarget 會讀 Repo）
+    func lookCamera(yaw: Degree, pitch: Degree, target: CVec3<Space.World>) {
+        let before = canvasTool.camera.rot
+        canvasTool.camera.look(yaw: yaw, pitch: pitch)
+        let rel    = target.raw - canvasTool.camera.pos.raw
+        let turned = canvasTool.camera.rot <* (before.inverse <* rel)   // 目標在相機座標裡的位置不變
+        shiftTarget((turned - rel).cv3())
     }
 
     /// scroll 控制相機：平移；Shift = 左右繞 target、上下拉近拉遠。多個狀態共用。
@@ -53,8 +68,9 @@ extension Router {
         // Option：FPS 式原地轉頭。左右 = yaw、上下 = pitch
         guard !mod.contains(.option) else {
             let rate = self.initArgs.scrollLookDegPerPoint
+            guard let target = self.camTarget else { return }   // camTarget 會讀 Repo，先在 drawCall 外算好
             repo.drawCall {
-                self.canvasTool.camera.look(yaw: Degree(degree: -delta.x * rate), pitch: Degree(degree: -delta.y * rate))
+                self.lookCamera(yaw: Degree(degree: -delta.x * rate), pitch: Degree(degree: -delta.y * rate), target: target)
             }
             return
         }

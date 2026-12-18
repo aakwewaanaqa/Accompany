@@ -57,4 +57,17 @@ struct OrbitTargetTests {
         #expect(near(r.camTarget, [0, 0, 0]))
         #expect(r.canvasTool.camera.pos.raw.z < 10)
     }
+
+    @Test("原地轉頭：目標跟著視線轉，在相機座標裡位置不變、距離不變")
+    func lookCarriesTarget() throws {
+        let r = Router()
+        r.canvasTool.camera.trans = Transform(pos: [0, 0, 10], rot: Quat.lookAt([0, 0, 10], [0, 0, 0]))
+        let target = try #require(r.camTarget)
+        r.lookCamera(yaw: Degree(degree: 30), pitch: Degree(degree: 10), target: target)
+
+        let cam = r.canvasTool.camera
+        let t   = try #require(r.camTarget).raw
+        #expect(abs(simd_length(t - cam.pos.raw) - 10) < 1e-9)                // 距離不變
+        #expect(simd_length(simd_normalize(t - cam.pos.raw) - cam.forward.raw) < 1e-9)   // 還在正前方
+    }
 }
