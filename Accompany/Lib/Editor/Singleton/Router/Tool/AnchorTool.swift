@@ -130,18 +130,40 @@ extension AnchorTool {
             }
         }
 
+        /// 選了點：X／Y／Z 可以輸入（一個點 = 位置；多個點 = 中心，改了整組一起平移）。
+        /// Return 或 Tab 離開欄位才寫入，一次一步 undo；值沒變不進 undo
         @ViewBuilder
         var summary : some View {
             let worlds = tool.selectedWorlds
             if worlds.isEmpty {
                 Text("已選 0 個點").foregroundStyle(.secondary)
             } else {
-                HStack {
-                    Text("已選 \(worlds.count) 個點")
-                    Spacer()
-                    Text(worlds.count == 1 ? "Position" : "Median").foregroundStyle(.secondary)
-                    Text(xyz(worlds.center)).monospacedDigit()
+                let c = worlds.center
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("已選 \(worlds.count) 個點")
+                        Spacer()
+                        Text(worlds.count == 1 ? "Position" : "Median").foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 8) {
+                        axisField("X", 0, c.x)
+                        axisField("Y", 1, c.y)
+                        axisField("Z", 2, c.z)
+                    }
                 }
+            }
+        }
+
+        func axisField(_ label: String, _ axis: Int, _ value: Double) -> some View {
+            HStack(spacing: 4) {
+                Text(label).foregroundStyle(.secondary)
+                TextField(label, value: Binding<Double?>(
+                    get: { value },
+                    // 只是 Tab 經過也會寫回顯示的值（四捨五入過）：差距小於顯示精度就當沒改，點才不會被偷移
+                    set: { v in if let v, abs(v - value) >= 0.0005 { Router.s.moveSelection(axis: axis, to: v) } }
+                ), format: .number.precision(.fractionLength(0...3)))
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
             }
         }
 

@@ -22,7 +22,7 @@ A macOS editor for drawing **vector paths in 3D space**. You draw multi-point B�
 - **Single source of truth with undo.** The whole scene is one value-type `Stage` with a single `mutate` entry point (Redux-style). Undo/redo are just snapshots of that value; a whole drag collapses into one step.
 - **Modal, keyboard-first input.** A Vim-like state tree of modes (camera → selection → drag → axis/plane lock → camera preview), where the same key can mean different things per mode.
 - **Real documents, multiple windows.** `DocumentGroup` with a custom `.accompany` UTType and tagged JSON. Each window owns a `Workspace` (scene, tools, input state), menus follow the focused window through `@FocusedValue`, and panels follow the focused document.
-- **Tested with Swift Testing.** 121 tests covering save/load round-trips, SVG geometry, drawing tools, plane fitting, deletion, undo and workspace isolation.
+- **Tested with Swift Testing.** 125 tests covering save/load round-trips, SVG geometry, drawing tools, plane fitting, deletion, undo and workspace isolation.
 
 ## Controls
 
@@ -34,6 +34,7 @@ A macOS editor for drawing **vector paths in 3D space**. You draw multi-point B�
 | Make the handles collinear · equal length | `c` · `e` |
 | Close / open the selected path | `z` |
 | Delete selected points (or the selected shapes if no point is selected) | `⌫` |
+| Type exact coordinates (position of one point, or the median of several) | X / Y / Z fields in the Anchor panel |
 | Select all points of the selected shapes (or all shapes if none is selected) | `⌘A` |
 | Face the selection's plane | `f` |
 | Grab selected points | `g`, then `x` / `y` / `z` to lock an axis, `Shift`+`X` / `Y` / `Z` to lock a plane; `Return` to confirm, `Esc` or `⌘Z` to cancel |
