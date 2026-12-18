@@ -131,7 +131,7 @@ extension AnchorTool {
         }
 
         /// 選了點：X／Y／Z 可以輸入（一個點 = 位置；多個點 = 中心，改了整組一起平移）。
-        /// Return 或 Tab 離開欄位才寫入，一次一步 undo；值沒變不進 undo
+        /// 規則見 AxisField：Return／Tab 套用、Esc／點別處放棄；一次一步 undo，值沒變不進 undo
         @ViewBuilder
         var summary : some View {
             let worlds = tool.selectedWorlds
@@ -155,20 +155,54 @@ extension AnchorTool {
         }
 
         func axisField(_ label: String, _ axis: Int, _ value: Double) -> some View {
-            HStack(spacing: 4) {
-                Text(label).foregroundStyle(.secondary)
-                TextField(label, value: Binding<Double?>(
-                    get: { value },
-                    // 只是 Tab 經過也會寫回顯示的值（四捨五入過）：差距小於顯示精度就當沒改，點才不會被偷移
-                    set: { v in if let v, abs(v - value) >= 0.0005 { Router.s.moveSelection(axis: axis, to: v) } }
-                ), format: .number.precision(.fractionLength(0...3)))
-                .monospacedDigit()
-                .multilineTextAlignment(.trailing)
-            }
+            AxisField(label: label, value: value) { Router.s.moveSelection(axis: axis, to: $0) }
         }
 
         func xyz(_ p: CVec3<Space.World>) -> String {
             [p.x, p.y, p.z].map { String(format: "%7.2f", $0) }.joined(separator: " ")
         }
+    }
+}
+
+/// 一個座標欄位。打的字先當草稿，不會邊打邊改場景：
+/// - Return：套用（留在欄位裡）
+/// - Tab：套用，跳到下一個欄位（Illustrator 式）
+/// - Esc：放棄，恢復原本的值
+/// - 用滑鼠點別處（失去 focus）：放棄，不偷偷套用
+/// 打的不是數字，或跟原值差距小於顯示精度 → 當沒改
+struct AxisField : View {
+    let label   : String
+    let value   : Double
+    let onApply : (Double) -> Void
+
+    @State private var draft = ""
+    @FocusState private var focused : Bool
+
+    var body : some View {
+        HStack(spacing: 4) {
+            Text(label).foregroundStyle(.secondary)
+            TextField(label, text: $draft)
+                .focused($focused)
+                .monospacedDigit()
+                .multilineTextAlignment(.trailing)
+                .onSubmit { apply() }
+                .onKeyPress(.tab)    { apply(); return .ignored }      // .ignored：讓系統照常跳下一格
+                .onKeyPress(.escape) { revert(); return .handled }
+                .onChange(of: focused) { _, now in if !now { revert() } }
+                .onChange(of: value, initial: true) { if !focused { revert() } }   // 拖曳、undo 後跟著更新
+        }
+    }
+
+    private func apply() {
+        let text = draft.trimmingCharacters(in: .whitespaces)
+        if let v = Double(text), v.isFinite, abs(v - value) >= 0.0005 { onApply(v) }
+        // 套用後欄位顯示新值；value 要等下一次重畫才會更新，先用輸入的值
+        draft = Double(text).map(Self.format) ?? Self.format(value)
+    }
+
+    private func revert() { draft = Self.format(value) }
+
+    static func format(_ v: Double) -> String {
+        v.formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
     }
 }
