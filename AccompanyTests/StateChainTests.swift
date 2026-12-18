@@ -50,3 +50,30 @@ struct StateChainTests {
         #expect(log.calls == ["child", "parent"])
     }
 }
+
+@MainActor
+@Suite("繪圖鍵集中在 drawingOps")
+struct DrawingOpsTests {
+    @Test("所有繪圖鍵、相機鍵和模式鍵都會被畫布放行")
+    func listenedKeysCoverOps() {
+        let r = Router()
+        let keys = r.listenedKeys
+        for op in r.drawingOps + r.cameraFlyOps { #expect(keys.contains(op.key)) }
+        for k in Router.modeKeys { #expect(keys.contains(k)) }
+    }
+
+    @Test("同一個鍵不會在 drawingOps 和相機鍵裡重複")
+    func noDuplicateKeys() {
+        let r = Router()
+        let all = (r.drawingOps + r.cameraFlyOps).map { "\($0.key.character)\($0.mod.rawValue)" }
+        #expect(Set(all).count == all.count)
+    }
+
+    @Test("預覽模式拿掉 f，其他繪圖鍵都在")
+    func previewOps() {
+        let r = Router()
+        let keys = r.previewDrawingOps.map(\.key)
+        #expect(!keys.contains("f"))
+        #expect(keys.count == r.drawingOps.count - 1)
+    }
+}

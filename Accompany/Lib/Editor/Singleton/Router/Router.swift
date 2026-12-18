@@ -27,6 +27,7 @@ final class Router {
         
     /// lazy：第一次用才建一次，之後重用；@ObservationIgnored 是因為 @Observable 不支援 lazy
     @ObservationIgnored lazy var cameraFlyOps : [OnKeyCallOp] = makeCameraFlyOps()
+    @ObservationIgnored lazy var drawingOps   : [OnKeyCallOp] = makeDrawingOps()
 
     var stateTag  : String = ""
     var stateTree = StateTree()
@@ -47,26 +48,15 @@ final class Router {
             StateChain { self.stateTag = "camera.controlling"; Repo.s.endUndoGroup() }
             .guarder { self.focusTool.focusing == "stage.detail.canvas" }
             .addRouterCamControls(self)
-            .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }
-            .onKeyCall("z") { self.toggleClosed() }   // z：SVG 的封閉指令
-            .onKeyCall("f") { self.faceSelection() }
-            .onKeyCall(.delete)        { self.deleteSelection() }
-            .onKeyCall(.deleteForward) { self.deleteSelection() }
+            .onKeyCall(self.drawingOps)
             .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
                 StateChain { self.stateTag = "anchor.selected"; Repo.s.endUndoGroup() }
                 .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
                 .addRouterCamControls(self)
-                .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }   // 焦點 = 選取的點 → 新點跟它同深度
-                .onKeyCall("z") { self.toggleClosed() }
-                .onKeyCall("f") { self.faceSelection() }
-                .onKeyCall(.delete)        { self.deleteSelection() }
-                .onKeyCall(.deleteForward) { self.deleteSelection() }
-                .onKeyCall("c") { self.alignHandles(.collinear) }
-                .onKeyCall("e") { self.alignHandles(.equalLength) }
+                .onKeyCall(self.drawingOps)       // a：焦點 = 選取的點 → 新點跟它同深度
                 .onKey("v") { self.cameraPreview() }
-                .onKeyCall("h") { self.toggleHandles() }
                 .onKey("g") { self.freeDrag() }
             }
             StateChain { self.stateTag = "style.fill" }
