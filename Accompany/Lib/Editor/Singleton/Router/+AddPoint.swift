@@ -13,38 +13,23 @@ extension Router {
         let rc = canvasTool.rc                    // 上一幀的相機、畫布大小、焦點
         guard let pos = HandleKind.free.solve(rc.focus, canv, rc) else { return }   // 求不出來（視線跟平面平行）→ 不加
 
-        // 先在 mutate 外讀好：選了「剛好一條」、而且沒鎖滿的 path 才接上去；否則新建
-        let shapes = layerTool.selectedShapes
-        let target = shapes.count == 1 ? (shapes.first as? ShapePath).flatMap { $0.isFull ? nil : $0 } : nil
+        // 選了剛好一條 path 才可能接上去（鎖滿的話 Stage.addPoint 會改成新建）
+        let target = selectedPath?.id
+        let added  = Repo.s.mutate { $0.addPoint(pos, to: target) }
 
-        let anchor = AnchorObject(pos.raw)
-        let point  = CurveAnchorObject(current: anchor.idh)
-        let newPath = target == nil ? ShapePath(points: [point.idh]) : nil
-
-        Repo.s.mutate { s in
-            s.objects += [anchor, point] as [any StageObject]
-            if let target,
-               let i = s.objects.firstIndex(where: { $0.id == target.id }),
-               var path = s.objects[i] as? ShapePath {
-                path.points.append(point.idh)
-                s.objects[i] = path
-            }
-            if let newPath { s.objects.append(newPath) }
-        }
-
-        if let newPath { layerTool.selectionIds = [newPath.id] }
-        anchorTool.selectionIds = [anchor.id]
+        if let newPath = added.newPath { layerTool.selectionIds = [newPath] }
+        anchorTool.selectionIds = [added.anchor]
     }
 
     /// z：選了剛好一條 path → 切換封閉／開放（跟 SVG 的 Z 指令同名）
     func toggleClosed() {
+        guard let path = selectedPath else { return }
+        Repo.s.mutate { $0.toggleClosed(path.id) }
+    }
+
+    /// 剛好選了一條 path → 它；沒選或選了好幾個 → nil
+    var selectedPath : ShapePath? {
         let shapes = layerTool.selectedShapes
-        guard shapes.count == 1, let path = shapes.first as? ShapePath else { return }
-        Repo.s.mutate { s in
-            guard let i = s.objects.firstIndex(where: { $0.id == path.id }),
-                  var p = s.objects[i] as? ShapePath else { return }
-            p.closed.toggle()
-            s.objects[i] = p
-        }
+        return shapes.count == 1 ? shapes.first as? ShapePath : nil
     }
 }

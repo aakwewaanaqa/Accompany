@@ -38,20 +38,22 @@ final class Repo {
         return stage
     }
 
-    /// 改 stage 的唯一入口：改完標髒、通知 tools。
-    func mutate(_ f: (inout Stage) -> Void) {
+    /// 改 stage 的唯一入口：改完標髒、通知 tools。f 的回傳值會原樣傳回（例如新建物件的 id）
+    @discardableResult
+    func mutate<T>(_ f: (inout Stage) -> T) -> T {
         assert(!isMutating, "mutate 不能巢狀：先在外面讀好，再進 mutate 寫")
         if !groupOpen || !groupRecorded {
             pushUndo(stage)
             groupRecorded = true
         }
         isMutating = true
-        f(&stage)
+        let result = f(&stage)
         isMutating = false
         // 標髒要在 isMutating 關掉之後：setDirty 會同步通知觀察者，
         // SwiftUI 可能當場重跑 body（例如 ColorPicker／TextField 的 binding 觸發時）→ body 裡 getStage 會撞 assert
         revision += 1
         dirtiness.setDirty()
+        return result
     }
 
     /// 開檔：整份換掉，不算修改（revision 不動），也不能 undo 回開檔前
