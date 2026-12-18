@@ -70,4 +70,21 @@ struct OrbitTargetTests {
         #expect(abs(simd_length(t - cam.pos.raw) - 10) < 1e-9)                // 距離不變
         #expect(simd_length(simd_normalize(t - cam.pos.raw) - cam.forward.raw) < 1e-9)   // 還在正前方
     }
+
+    @Test("f（正對選取）：平移過的目標回到選取中心")
+    func faceResetsTarget() {
+        let ws = Workspace()
+        let r  = ws.router
+        // 三個點的重心在原點（測試裡沒有渲染，選取中心會退回原點；重點是偏移有沒有被丟掉）
+        let objs = Primitives.segment([-1, -1, 0].cv3(), [1, -1, 0].cv3()) + Primitives.segment([0, 2, 0].cv3(), [0, 2, 1].cv3())
+        ws.repo.mutate { $0.objects += objs }
+        let anchors = objs.compactMap { $0 as? AnchorObject }
+        r.anchorTool.selectionIds = Set(anchors.prefix(3).map(\.id))
+        r.canvasTool.camera.trans = Transform(pos: [0, 0, 10], rot: Quat.lookAt([0, 0, 10], [0, 0, 0]))
+
+        ws.run { r.panCamera([5, 0, 0].cv3()) }
+        #expect(near(r.camTarget, [5, 0, 0]))
+        ws.run { r.faceSelection() }
+        #expect(near(r.camTarget, [0, 0, 0]))
+    }
 }

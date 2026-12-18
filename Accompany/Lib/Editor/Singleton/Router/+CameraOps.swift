@@ -51,6 +51,12 @@ extension Router {
         panOffset += v
     }
 
+    /// 目標回到選取中心（丟掉平移累積的偏移）
+    func resetTarget() {
+        panSelection = selectionKey
+        panOffset    = [0, 0, 0].cv3()
+    }
+
     /// 原地轉頭（Unity Scene view 的飛行模式）：目標以相機為圓心跟著轉，留在畫面上同一個位置、距離不變。
     /// 要在 drawCall 裡呼叫；target 先在外面算好（camTarget 會讀 Repo）
     func lookCamera(yaw: Degree, pitch: Degree, target: CVec3<Space.World>) {
