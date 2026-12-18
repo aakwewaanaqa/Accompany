@@ -61,9 +61,8 @@ final class Router {
                 .onKeyCall("a") { self.addPoint(at: self.canvasTool.cursor) }   // 焦點 = 選取的點 → 新點跟它同深度
                 .onKeyCall("z") { self.toggleClosed() }
                 .onKeyCall("f") { self.faceSelection() }
-                // ⌫ 會清掉選取：不在這裡處理，彈出去交給相機模式的 deleteSelection（不然會刪兩次）
-                .onKeyToPop(.delete, eat: false)
-                .onKeyToPop(.deleteForward, eat: false)
+                .onKeyCall(.delete)        { self.deleteSelection() }
+                .onKeyCall(.deleteForward) { self.deleteSelection() }
                 .onKeyCall("c") { self.alignHandles(.collinear) }
                 .onKeyCall("e") { self.alignHandles(.equalLength) }
                 .onKey("v") { self.cameraPreview() }

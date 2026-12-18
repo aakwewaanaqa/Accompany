@@ -6,8 +6,7 @@
 import SwiftUI
 
 extension Router {
-    /// ⌫ 的唯一入口：選了點 → 刪點；沒選點 → 刪選取的 shape。
-    /// 只掛在相機模式：選點模式遇到 ⌫ 會先彈出來，所以一個 ⌫ 只刪一次
+    /// ⌫：選了點 → 刪點；沒選點 → 刪選取的 shape
     func deleteSelection() {
         if anchorTool.hasSelection { deleteSelectedPoints() } else { deleteSelectedShapes() }
     }
