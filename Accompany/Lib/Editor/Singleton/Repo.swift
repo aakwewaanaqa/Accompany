@@ -56,6 +56,16 @@ final class Repo {
         return result
     }
 
+    /// 先在副本上試：f 回傳 true（真的改了）才寫回、標髒、進 undo；false 就當沒發生。
+    /// 給「可能什麼都不做」的操作用（例如點沒有柄時按 c）
+    @discardableResult
+    func mutateIfChanged(_ f: (inout Stage) -> Bool) -> Bool {
+        var copy = getStage()
+        guard f(&copy) else { return false }
+        mutate { $0 = copy }
+        return true
+    }
+
     /// 開檔：整份換掉，不算修改（revision 不動），也不能 undo 回開檔前
     func load(_ newStage: Stage) {
         assert(!isMutating, "mutate 裡不能 load")

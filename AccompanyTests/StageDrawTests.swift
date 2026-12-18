@@ -63,3 +63,59 @@ struct StageDrawTests {
         #expect(!missing && !wrong)
     }
 }
+
+@MainActor
+@Suite("Stage：柄")
+struct StageHandlesTests {
+    /// 直線 path (0,0,0) → (3,0,0) → (6,0,0)
+    func stage() -> (Stage, ShapePath, [AnchorObject]) {
+        var s = Stage()
+        let anchors = [Vec3(0, 0, 0), [3, 0, 0], [6, 0, 0]].map { AnchorObject($0) }
+        let cas = anchors.map { CurveAnchorObject(current: $0.idh) }
+        let path = ShapePath(points: cas.map(\.idh))
+        s.objects += anchors as [any StageObject] + cas + [path]
+        return (s, path, anchors)
+    }
+
+    @Test("toggleHandles 不需要 Repo：直接在 Stage 上長柄、拿掉")
+    func toggleWithoutRepo() {
+        var (s, path, anchors) = stage()
+        let added = s.toggleHandles(points: [anchors[1].id], in: [path.id])
+        #expect(added.changed && added.removed.isEmpty)
+        #expect(s.objects.filter { $0 is AnchorObject }.count == 5)
+
+        let removed = s.toggleHandles(points: [anchors[1].id], in: [path.id])
+        #expect(removed.changed && removed.removed.count == 2)
+        #expect(s.objects.filter { $0 is AnchorObject }.count == 3)
+    }
+
+    @Test("沒有東西可改：回報 changed = false")
+    func nothingChanged() {
+        var (s, path, anchors) = stage()
+        let r = s.toggleHandles(points: [anchors[1].id], in: [])        // 沒指定 path
+        let aligned = s.alignHandles(.collinear, selection: [anchors[1].id], in: [path.id])   // 沒有柄
+        #expect(!r.changed && !aligned)
+    }
+}
+
+@MainActor
+@Suite("Repo.mutateIfChanged")
+struct MutateIfChangedTests {
+    @Test("回傳 false：不寫回、不標髒、不進 undo")
+    func unchanged() {
+        let repo = Repo()
+        let did = repo.mutateIfChanged { s in s.objects.removeAll(); return false }
+        #expect(!did)
+        #expect(repo.revision == 0 && !repo.canUndo)
+        #expect(!repo.getStage().objects.isEmpty)           // 副本上的修改被丟掉
+    }
+
+    @Test("回傳 true：寫回、標髒、可以 undo")
+    func changed() {
+        let repo = Repo()
+        let did = repo.mutateIfChanged { s in s.objects.removeAll(); return true }
+        #expect(did)
+        #expect(repo.getStage().objects.isEmpty)
+        #expect(repo.revision == 1 && repo.canUndo)
+    }
+}
