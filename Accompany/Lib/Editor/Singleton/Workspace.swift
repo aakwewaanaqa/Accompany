@@ -14,6 +14,9 @@ final class Workspace {
     let repo   : Repo
     let router : Router
 
+    /// 這份文件的視窗（WindowReader 填）。weak：視窗關掉就放掉
+    @ObservationIgnored weak var window : NSWindow?
+
     init() {
         let repo    = Repo()
         self.repo   = repo
@@ -28,6 +31,28 @@ final class Workspace {
         Self.scoped    = self
         defer { Self.scoped = previous }
         return try f()
+    }
+}
+
+extension Workspace {
+    /// ⌘1／⌘0：先把文件視窗叫到前景（可能正在 Anchor／Style 面板裡），再請它把 focus 換到 id
+    func focus(_ id: String) {
+        window?.makeKeyAndOrderFront(nil)
+        router.focusTool.request = id
+    }
+}
+
+/// 把所在的 NSWindow 交出來（SwiftUI 沒有直接拿視窗的 API）。放在 .background 裡
+struct WindowReader : NSViewRepresentable {
+    let onWindow : (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { onWindow(view.window) }   // 剛建好還沒放進視窗，下一輪才拿得到
+        return view
+    }
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async { onWindow(view.window) }
     }
 }
 

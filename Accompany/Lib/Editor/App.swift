@@ -81,9 +81,9 @@ struct EditorCommands : Commands {
         }
         // 跳到文件視窗的某一塊（JetBrains 式：⌘1 = 側邊工具視窗，Esc／⌘0 回到編輯區）
         CommandGroup(after: .sidebar) {
-            Button("Focus Layer")  { ws.router.focusTool.request = FocusTool.layer }
+            Button("Focus Layer")  { ws.focus(FocusTool.layer) }
                 .keyboardShortcut("1", modifiers: [.command])
-            Button("Focus Canvas") { ws.router.focusTool.request = FocusTool.canvas }
+            Button("Focus Canvas") { ws.focus(FocusTool.canvas) }
                 .keyboardShortcut("0", modifiers: [.command])
         }
         CommandMenu("Format") {

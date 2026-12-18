@@ -30,6 +30,7 @@ extension Stage {
                 viewport
                 Text(tag).padding(4).id(tag)
             }
+            .background(WindowReader { ws.window = $0 })   // ⌘1／⌘0 從面板按時，要先把這個視窗叫到前景
         }
         
         var sidebar: some View {
