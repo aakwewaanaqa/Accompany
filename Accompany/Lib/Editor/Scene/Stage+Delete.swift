@@ -13,7 +13,6 @@ extension Stage {
     /// - path 的錨點 → 整個點拿掉（含兩根柄），前後兩段直接接起來；點刪光 → path 也刪
     /// - 鎖點數量的 path（例如線段）的錨點 → 少一點就不成形，整個 shape 刪掉
     /// - 柄端點 → 只拿掉那根柄
-    /// - line／curve 的端點 → 少一點就不成形，整個 shape 刪掉
     mutating func deletePoints(_ ids: Set<UUID>) {
         guard !ids.isEmpty else { return }
         let byId = lookup
@@ -45,15 +44,6 @@ extension Stage {
                 let removedAny = path.points.count < before
                 if path.points.isEmpty || (removedAny && path.pointLimit != nil) { removeShapes.insert(path.id) }
                 else if removedAny { pathUpdates[path.id] = path }
-
-            case let curve as ShapeCurve:
-                for h in [curve.anchorA, curve.anchorB] {
-                    guard let ca = byId[h.id] as? CurveAnchorObject, dropHandles(ca) else { continue }
-                    removeShapes.insert(curve.id)
-                }
-
-            case let line as ShapeLine:
-                if ids.contains(line.anchorA.id) || ids.contains(line.anchorB.id) { removeShapes.insert(line.id) }
 
             default:
                 break
@@ -93,8 +83,6 @@ extension Stage {
         }
         switch obj {
         case let p as ShapePath:  return p.points.reduce(into: []) { $0.formUnion(curveAnchor($1.id)) }
-        case let c as ShapeCurve: return curveAnchor(c.anchorA.id).union(curveAnchor(c.anchorB.id))
-        case let l as ShapeLine:  return [l.anchorA.id, l.anchorB.id]
         default:                  return []
         }
     }

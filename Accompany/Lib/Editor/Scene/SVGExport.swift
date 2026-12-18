@@ -7,7 +7,7 @@ import Foundation
 
 /// 場景 → 單張 SVG（從場景裡的一台 CameraObject 看出去）。
 /// 純函式：不碰 Repo.s／GraphicsContext，之後 CLI 也能直接用。
-/// 只輸出使用者畫的 line／curve／path；grid、axis 這類編輯輔助不輸出。
+/// 只輸出使用者畫的 path；grid、axis 這類編輯輔助不輸出。
 /// 曲線先輸出折線（取樣跟畫面一樣）：透視下貝茲曲線不保形，cubic 擬合之後再做。
 @MainActor
 enum SVGExport {
@@ -25,26 +25,6 @@ enum SVGExport {
 
         let paths : [String] = stage.objects.compactMap { obj in
             switch obj {
-            case let line as ShapeLine where !line.editorHidden:
-                // 任一端在相機後面就整條不輸出（跟畫面一樣）
-                guard
-                    let a  = world(line.anchorA.id), let b = world(line.anchorB.id),
-                    let ca = canvas(clip(a)),        let cb = canvas(clip(b))
-                else { return nil }
-                return element([ca, cb], line.style)
-
-            case let curve as ShapeCurve where !curve.editorHidden:
-                // 有控制點跑到近裁面後面 → 整條不輸出（跟畫面一樣）
-                guard
-                    let aA = curveAnchor(curve.anchorA.id),
-                    let aB = curveAnchor(curve.anchorB.id),
-                    let p0 = world(aA.current.id),
-                    let p3 = world(aB.current.id),
-                    let samples = RationalCurve.segment(cam, curve.style.curveSample,
-                                                        p0, world(aA.forth?.id), world(aB.back?.id), p3)
-                else { return nil }
-                return element(samples.compactMap(canvas), curve.style)
-
             case let path as ShapePath where !path.editorHidden:
                 guard let samples = path.clipPolyline(cam, curveAnchor, { world($0) }) else { return nil }
                 return element(samples.compactMap(canvas), path.style, closed: path.closed)

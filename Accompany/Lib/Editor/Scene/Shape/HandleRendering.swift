@@ -56,7 +56,6 @@ extension GraphicsContext {
 extension HandleRendering {
     /// 一串 CurveAnchor 的把手：錨點（菱形）＋柄端點（小圓）＋柄的線（只畫、不能點）。
     /// 先畫線墊底 → 柄端點 → 錨點最上層；回傳順序錨點在前，重疊時點擊優先選到錨點。
-    /// ShapeCurve 和 ShapePath 共用
     static func curveAnchors(_ curveAnchors: [CurveAnchorObject], _ rc: RenderContext) -> [RenderedHandle] {
         guard let ctx = rc.ctx else { return [] }
 

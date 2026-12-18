@@ -89,13 +89,9 @@ extension Router {
     /// 共線時被拉直的那根長度不變。沒有兩根柄的點不動
     func alignHandles(_ align: HandleAlign) {
         let ids = anchorTool.selectionIds
-        let cas = layerTool.selectedShapes.flatMap { shape -> [CurveAnchorObject] in
-            switch shape {
-            case let p as ShapePath:  p.points.compactMap { $0.get() }
-            case let c as ShapeCurve: [c.anchorA, c.anchorB].compactMap { $0.get() }
-            default:                  []
-            }
-        }
+        let cas = layerTool.selectedShapes
+            .compactMap { $0 as? ShapePath }
+            .flatMap { $0.points.compactMap { $0.get() } }
 
         // 先在 mutate 外算好每根要移動的柄的新位置
         var moves : [UUID: CVec3<Space.World>] = [:]

@@ -9,5 +9,3 @@ protocol StyleOwner {
     var style : CArtStyle { get set }
 }
 
-extension ShapeLine  : StyleOwner {}
-extension ShapeCurve : StyleOwner {}

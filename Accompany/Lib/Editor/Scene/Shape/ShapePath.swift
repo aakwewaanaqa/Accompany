@@ -44,7 +44,7 @@ struct ShapePath     : StageObject, StageShape, ShapeRenderable {
         return result
     }
 
-    /// 投影後的整條折線（clip 空間），段跟段接起來。有一段在相機後面就整條不畫（跟 ShapeCurve 一樣）
+    /// 投影後的整條折線（clip 空間），段跟段接起來。有一段在相機後面就整條不畫
     func clipPolyline(
         _ camera      : Camera,
         _ curveAnchor : (UUID) -> CurveAnchorObject?,

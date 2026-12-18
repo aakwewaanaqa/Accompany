@@ -93,19 +93,18 @@ struct AddPointTests {
         #expect(near(ps[2], [1, 1, 0]))
     }
 
-    @Test("選的不是 path（是 line）：新建一條，不會改到那條 line")
+    @Test("選的不是 path（是 camera）：新建一條 path")
     func otherShapeSelectedCreatesNew() throws {
         let ws = workspace()
-        let a = AnchorObject([0, 0, 0]), b = AnchorObject([1, 0, 0])
-        let line = ShapeLine(anchorA: a.idh, anchorB: b.idh)
-        ws.repo.mutate { $0.objects += [a, b, line] as [any StageObject] }
-        ws.router.layerTool.selectionIds = [line.id]
+        let cam = CameraObject(from: Camera())
+        ws.repo.mutate { $0.objects.append(cam) }
+        ws.router.layerTool.selectionIds = [cam.id]
 
         ws.run { ws.router.addPoint(at: CVec2(raw: [960, 540])) }
 
         let path = try #require(paths(ws).first)
         #expect(ws.router.layerTool.selectionIds == [path.id])
-        #expect(ws.repo.getStage().objects.contains { $0.id == line.id })
+        #expect(ws.repo.getStage().objects.contains { $0.id == cam.id })
     }
 
     @Test("焦點不在原點：新點跟焦點同深度")

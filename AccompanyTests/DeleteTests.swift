@@ -68,21 +68,13 @@ struct DeleteTests {
         #expect(!f.stage.objects.contains { $0 is AnchorObject || $0 is CurveAnchorObject })
     }
 
-    @Test("刪 line 的端點：整條 line 和它的點刪掉")
-    func deleteLineEndpoint() {
-        let a = AnchorObject([0, 0, 0]), b = AnchorObject([1, 0, 0])
-        let line = ShapeLine(anchorA: a.idh, anchorB: b.idh)
-        var s = Stage(); s.objects = [a, b, line]
-        s.deletePoints([a.id])
-        #expect(s.objects.isEmpty)
-    }
-
     @Test("刪 shape：連同只有它在用的點；被別的 shape 共用的點留著")
     func deleteShapeKeepsShared() {
         var f = fixture()
         let other = AnchorObject([9, 9, 9])
-        let line  = ShapeLine(anchorA: f.anchors[0].idh, anchorB: other.idh)   // 跟 path 共用第 0 點
-        f.stage.objects += [other, line] as [any StageObject]
+        let ca = CurveAnchorObject(current: f.anchors[0].idh), cb = CurveAnchorObject(current: other.idh)
+        let line  = ShapePath(points: [ca.idh, cb.idh], pointLimit: 2)   // 跟 path 共用第 0 點
+        f.stage.objects += [other, ca, cb, line] as [any StageObject]
 
         f.stage.deleteShapes([f.path.id])
         #expect(path(f.stage, f.path.id) == nil)

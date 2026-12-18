@@ -30,11 +30,12 @@ struct SVGExportTests {
         return s
     }
 
+    /// 線段 = 鎖兩點、沒有柄的 path
     func line(_ a: Vec3, _ b: Vec3, style: CArtStyle = CArtStyle(), hidden: Bool = false) -> [any StageObject] {
         let pa = AnchorObject(a), pb = AnchorObject(b)
-        let l  = ShapeLine(editorHidden: hidden, anchorA: pa.id.idh(AnchorObject.self),
-                           anchorB: pb.id.idh(AnchorObject.self), style: style)
-        return [pa, pb, l]
+        let ca = CurveAnchorObject(current: pa.idh), cb = CurveAnchorObject(current: pb.idh)
+        let l  = ShapePath(editorHidden: hidden, points: [ca.idh, cb.idh], style: style, pointLimit: 2)
+        return [pa, pb, ca, cb, l]
     }
 
     // MARK: - 解析輸出
@@ -85,7 +86,7 @@ struct SVGExportTests {
         #expect(p[1].y == 440)
     }
 
-    @Test("只輸出使用者的 line／curve：grid、axis、隱藏的、相機都不輸出")
+    @Test("只輸出使用者的 path：grid、axis、隱藏的、相機都不輸出")
     func onlyUserShapes() {
         let objects : [any StageObject] =
             line([0, 0, 0], [1, 0, 0])
@@ -109,8 +110,7 @@ struct SVGExportTests {
         let c3 = CurveAnchorObject(current: p3.id.idh(AnchorObject.self), back: h3.id.idh(AnchorObject.self), forth: nil)
         var style = CArtStyle()
         style.curveSample = 10
-        let curve = ShapeCurve(anchorA: c0.id.idh(CurveAnchorObject.self),
-                               anchorB: c3.id.idh(CurveAnchorObject.self), style: style)
+        let curve = ShapePath(points: [c0.idh, c3.idh], style: style, pointLimit: 2)
 
         let svg = SVGExport.render(stage([p0, p3, h0, h3, c0, c3, curve]), camera: frontCamera())
         let p   = points(try #require(paths(svg).first))
