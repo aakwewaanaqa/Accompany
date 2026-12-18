@@ -167,4 +167,37 @@ extension DeleteTests {
         #expect(path(s, segment.id) == nil)
         #expect(!s.objects.contains { $0 is AnchorObject || $0 is CurveAnchorObject })
     }
+
+    /// Layer 上 4 條線段 l0…l3（加在預設的格線、三軸後面）
+    func layered() -> (Stage, [UUID]) {
+        var s = Stage()
+        var ids : [UUID] = []
+        for i in 0..<4 {
+            let objs = Primitives.segment([Double(i), 0, 0].cv3(), [Double(i), 1, 0].cv3())
+            s.objects += objs
+            ids.append(objs.last!.id)
+        }
+        return (s, ids)
+    }
+
+    @Test("刪物件後選下一個；刪最後一個 → 選前一個；刪光 → 沒有")
+    func nextSelection() {
+        let (s, l) = layered()
+        #expect(s.nextSelection(afterDeleting: [l[1]]) == l[2])
+        #expect(s.nextSelection(afterDeleting: [l[1], l[2]]) == l[3])
+        #expect(s.nextSelection(afterDeleting: [l[3]]) == l[2])
+        #expect(s.nextSelection(afterDeleting: [l[2], l[3]]) == l[1])
+        #expect(s.nextSelection(afterDeleting: [l[0], l[2]]) == l[3])
+        #expect(s.nextSelection(afterDeleting: Set(l)) == nil)   // 格線、三軸看不到 → 不會選到
+    }
+
+    @Test("⌫ 刪 shape 後，Layer 自動選到下一個")
+    func routerSelectsNext() {
+        let ws = Workspace()
+        let (s, l) = layered()
+        ws.repo.mutate { $0 = s }
+        ws.router.layerTool.selectionIds = [l[1]]
+        ws.run { ws.router.deleteSelectedShapes() }
+        #expect(ws.router.layerTool.selectionIds == [l[2]])
+    }
 }

@@ -22,12 +22,13 @@ extension Router {
         layerTool.selectionIds.formIntersection(alive)
     }
 
-    /// ⌫（沒選點）：刪選取的 shape（含 camera）
+    /// ⌫（沒選點）：刪選取的 shape（含 camera），接著選下一個（規則見 Stage.nextSelection）
     func deleteSelectedShapes() {
         let ids = layerTool.selectionIds
         guard !ids.isEmpty else { return }
+        let next = repo.getStage().nextSelection(afterDeleting: ids)   // 刪之前先算
         repo.mutate { $0.deleteShapes(ids) }
-        layerTool.selectionIds  = []
+        layerTool.selectionIds  = Set([next].compactMap { $0 })
         anchorTool.selectionIds = []
     }
 }

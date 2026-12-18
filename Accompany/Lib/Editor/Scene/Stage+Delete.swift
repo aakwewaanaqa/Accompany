@@ -71,6 +71,15 @@ extension Stage {
         objects.removeAll { candidates.contains($0.id) && !used.contains($0.id) }
     }
 
+    /// 刪掉 ids 之後 Layer 該選誰（跟 Finder 一樣）：最後一個被刪的後面那個；後面沒有 → 前面最近的。
+    /// 只看 Layer 上看得到的 shape（editorHidden 的格線、三軸不算）。全刪光 → nil。要在刪之前呼叫
+    func nextSelection(afterDeleting ids: Set<UUID>) -> UUID? {
+        let visible = objects.compactMap { $0 as? any StageShape }.filter { !$0.editorHidden }.map(\.id)
+        guard let last = visible.lastIndex(where: { ids.contains($0) }) else { return nil }
+        return visible[(last + 1)...].first { !ids.contains($0) }
+            ?? visible[..<last].last { !ids.contains($0) }
+    }
+
     private var lookup : [UUID: any StageObject] {
         Dictionary(objects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
