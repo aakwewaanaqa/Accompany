@@ -15,7 +15,7 @@ extension Router {
 
         // 選了剛好一條 path 才可能接上去（鎖滿的話 Stage.addPoint 會改成新建）
         let target = selectedPath?.id
-        let added  = Repo.s.mutate { $0.addPoint(pos, to: target) }
+        let added  = repo.mutate { $0.addPoint(pos, to: target) }
 
         if let newPath = added.newPath { layerTool.selectionIds = [newPath] }
         anchorTool.selectionIds = [added.anchor]
@@ -24,7 +24,7 @@ extension Router {
     /// z：選了剛好一條 path → 切換封閉／開放（跟 SVG 的 Z 指令同名）
     func toggleClosed() {
         guard let path = selectedPath else { return }
-        Repo.s.mutate { $0.toggleClosed(path.id) }
+        repo.mutate { $0.toggleClosed(path.id) }
     }
 
     /// 剛好選了一條 path → 它；沒選或選了好幾個 → nil

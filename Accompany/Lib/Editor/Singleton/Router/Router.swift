@@ -12,6 +12,8 @@ import SwiftUI
 final class Router {
     /// 過渡用：目前這份文件的 Router（見 Workspace.current）
     static var s : Router { Workspace.current.router }
+    /// 自己這份文件的 Repo：Router 裡的操作一律用它（不走 Repo.s），從哪裡被呼叫都不會改錯文件
+    let repo : Repo
     var initArgs : InitArgs = InitArgs()
     
     let nsEventTool  = NSEventTool()
@@ -43,15 +45,17 @@ final class Router {
         var selectSensitivity      : Double = 30     // 點選 anchor 的判定半徑（px）
     }
     
-    init() {
+    /// 單獨建一個（測試用）→ 給一份新的 Repo
+    init(repo: Repo = Repo()) {
+        self.repo = repo
         stateTree = StateTree {
-            StateChain { self.stateTag = "camera.controlling"; Repo.s.endUndoGroup() }
+            StateChain { self.stateTag = "camera.controlling"; self.repo.endUndoGroup() }
             .guarder { self.focusTool.focusing == "stage.detail.canvas" }
             .addRouterCamControls(self)
             .onKeyCall(self.drawingOps)
             .onKey("v") { self.cameraPreview() }
             .onPredict { self.anchorTool.hasSelection } next: {
-                StateChain { self.stateTag = "anchor.selected"; Repo.s.endUndoGroup() }
+                StateChain { self.stateTag = "anchor.selected"; self.repo.endUndoGroup() }
                 .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
                 .onKeyToPop(.escape, onPop: { self.anchorTool.clearSelection() })
                 .addRouterCamControls(self)

@@ -13,7 +13,7 @@ extension Router {
         guard !ids.isEmpty, !paths.isEmpty else { return }
         var removed : Set<UUID> = []
         // 沒有任何變化（例如沒有鄰點）就當沒發生：不標髒、不多一步 undo
-        Repo.s.mutateIfChanged { s in
+        repo.mutateIfChanged { s in
             let r = s.toggleHandles(points: ids, in: paths)
             removed = r.removed
             return r.changed
@@ -26,7 +26,7 @@ extension Router {
         let ids   = anchorTool.selectionIds
         let paths = selectedPathIds
         guard !ids.isEmpty, !paths.isEmpty else { return }
-        Repo.s.mutateIfChanged { $0.alignHandles(align, selection: ids, in: paths) }
+        repo.mutateIfChanged { $0.alignHandles(align, selection: ids, in: paths) }
     }
 
     /// 選取的 shape 裡的 path

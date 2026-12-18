@@ -15,10 +15,10 @@ extension Router {
     func deleteSelectedPoints() {
         let ids = anchorTool.selectionIds          // 先在 mutate 外讀好
         guard !ids.isEmpty else { return }
-        Repo.s.mutate { $0.deletePoints(ids) }
+        repo.mutate { $0.deletePoints(ids) }
         anchorTool.selectionIds = []
         // path／line 整個被刪掉的話，Layer 選取也拿掉
-        let alive = Set(Repo.s.getStage().objects.map(\.id))
+        let alive = Set(repo.getStage().objects.map(\.id))
         layerTool.selectionIds.formIntersection(alive)
     }
 
@@ -26,7 +26,7 @@ extension Router {
     func deleteSelectedShapes() {
         let ids = layerTool.selectionIds
         guard !ids.isEmpty else { return }
-        Repo.s.mutate { $0.deleteShapes(ids) }
+        repo.mutate { $0.deleteShapes(ids) }
         layerTool.selectionIds  = []
         anchorTool.selectionIds = []
     }
@@ -34,11 +34,11 @@ extension Router {
 
 extension Router {
     /// ⌘Z／⇧⌘Z：換回快照後，選取裡已經不存在的東西拿掉
-    func undo() { Repo.s.undo(); pruneSelection() }
-    func redo() { Repo.s.redo(); pruneSelection() }
+    func undo() { repo.undo(); pruneSelection() }
+    func redo() { repo.redo(); pruneSelection() }
 
     private func pruneSelection() {
-        let alive = Set(Repo.s.getStage().objects.map(\.id))
+        let alive = Set(repo.getStage().objects.map(\.id))
         layerTool.selectionIds.formIntersection(alive)
         anchorTool.selectionIds.formIntersection(alive)
     }

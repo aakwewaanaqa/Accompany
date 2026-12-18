@@ -10,8 +10,8 @@ extension Router {
     /// 之後 g 自由拖曳、a 加點都在「垂直於視線」的平面上 → 都會留在這個平面裡。
     /// 選了點 → 用選取的點；沒選點 → 用選取 path 的所有點。數學在 Camera.facing
     func faceSelection() {
-        let points = Repo.s.getStage().facePoints(selection: anchorTool.selectionIds, paths: selectedPathIds)
+        let points = repo.getStage().facePoints(selection: anchorTool.selectionIds, paths: selectedPathIds)
         guard let trans = canvasTool.camera.facing(points) else { return }
-        Repo.s.drawCall { self.canvasTool.camera.trans = trans }
+        self.repo.drawCall { self.canvasTool.camera.trans = trans }
     }
 }

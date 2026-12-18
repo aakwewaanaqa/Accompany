@@ -38,13 +38,13 @@ extension Router {
         // Option：FPS 式原地轉頭。左右 = yaw、上下 = pitch
         guard !mod.contains(.option) else {
             let rate = self.initArgs.scrollLookDegPerPoint
-            Repo.s.drawCall {
+            repo.drawCall {
                 self.canvasTool.camera.look(yaw: Degree(degree: -delta.x * rate), pitch: Degree(degree: -delta.y * rate))
             }
             return
         }
         guard mod.contains(.shift) else {
-            Repo.s.drawCall {
+            repo.drawCall {
                 let mtrx = self.canvasTool.camera.trans.toParentMtrx
                 let dir  = mtrx.transformDirection([-delta.x, +delta.y, 0]).cv3(Space.World.self) * self.initArgs.scrollPanRate
                 self.panCamera(dir)
@@ -54,7 +54,7 @@ extension Router {
         // Shift：左右 = 繞 target 轉、上下 = 朝 target 拉近拉遠。不鎖軸：斜滑兩邊一起動
         guard let target = self.camTarget else { return }   // camTarget 會讀 Repo，先在 drawCall 外算好
         let locked = delta   // 要鎖軸就換回 self.nsEventTool.lockedDelta
-        Repo.s.drawCall {
+        repo.drawCall {
             // orbit 的 delta 是弧長：換成「每 point 轉幾度」× 水平半徑，轉速才不會隨距離變慢
             let cam    = self.canvasTool.camera.pos
             let radius = ([cam.x - target.x, 0, cam.z - target.z] as Vec3).length
@@ -73,25 +73,25 @@ extension Router {
 
     func makeCameraFlyOps() -> [OnKeyCallOp] { [
         /// Camera pan
-        OnKeyCallOp(key: "o", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: "o", onTrigger: { self.repo.drawCall { 
             self.panCamera([ 0, +1, 0].cv3())
         }}),
-        OnKeyCallOp(key: "l", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: "l", onTrigger: { self.repo.drawCall { 
             self.panCamera([ 0, -1, 0].cv3())
         }}),
-        OnKeyCallOp(key: "k", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: "k", onTrigger: { self.repo.drawCall { 
             let v : CVec3<Space.World> = self.canvasTool.camera.rot.left.cv3().set(y: 0)
             self.panCamera(v)
         }}),
-        OnKeyCallOp(key: ";", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: ";", onTrigger: { self.repo.drawCall { 
             let v : CVec3<Space.World> = self.canvasTool.camera.rot.right.cv3().set(y: 0)
             self.panCamera(v)
         }}),
-        OnKeyCallOp(key: "O", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: "O", onTrigger: { self.repo.drawCall { 
             let v : CVec3<Space.World> = self.canvasTool.camera.rot.forward.cv3().set(y: 0)
             self.panCamera(v)
         }}),
-        OnKeyCallOp(key: "L", onTrigger: { Repo.s.drawCall { 
+        OnKeyCallOp(key: "L", onTrigger: { self.repo.drawCall { 
             let v : CVec3<Space.World> = self.canvasTool.camera.rot.back.cv3().set(y: 0)
             self.panCamera(v)
         }}),
@@ -101,11 +101,11 @@ extension Router {
         // camTarget 會讀 Repo，要在 drawCall 外先算好
         OnKeyCallOp(key: "K", onTrigger: {
             guard let target = self.camTarget else { return }
-            Repo.s.drawCall {  self.canvasTool.camera.orbit(target: target, delta: -1) }
+            self.repo.drawCall {  self.canvasTool.camera.orbit(target: target, delta: -1) }
         }),
         OnKeyCallOp(key: ":", onTrigger: {
             guard let target = self.camTarget else { return }
-            Repo.s.drawCall {  self.canvasTool.camera.orbit(target: target, delta: +1) }
+            self.repo.drawCall {  self.canvasTool.camera.orbit(target: target, delta: +1) }
         }),
         /// Camera orbit
     ] }

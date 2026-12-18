@@ -113,4 +113,16 @@ struct WorkspaceTests {
         #expect(pasted == lineStyle)
         #expect(untouched != lineStyle)       // A 的 curve 沒被改到
     }
+
+    @Test("Router 拿的是自己這份 Repo：不包 run 也不會改到別份（例如 focused）")
+    func routerUsesOwnRepo() {
+        let a = Workspace()
+        #expect(a.router.repo === a.repo)
+
+        let focusedDirt = Workspace.focused.repo.dirtiness.state
+        let ownDirt     = a.repo.dirtiness.state
+        a.router.cameraFlyOps.first!.onTrigger()            // 不在 a.run 裡：以前會讀到 Repo.s（= focused）
+        #expect(a.repo.dirtiness.state == ownDirt + 1)
+        #expect(Workspace.focused.repo.dirtiness.state == focusedDirt)
+    }
 }
