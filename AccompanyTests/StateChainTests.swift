@@ -58,7 +58,8 @@ struct DrawingOpsTests {
     func listenedKeysCoverOps() {
         let r = Router()
         let keys = r.listenedKeys
-        for op in r.drawingOps + r.cameraFlyOps { #expect(keys.contains(op.key)) }
+        for op in r.drawingOps + r.cameraFlyOps { #expect(keys.contains(op.key) || Router.commandKeys.contains(op.key)) }
+        #expect(keys.isDisjoint(with: Router.commandKeys))    // 走系統指令的鍵不能兩條路都收
         for k in Router.modeKeys { #expect(keys.contains(k)) }
     }
 

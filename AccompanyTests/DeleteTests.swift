@@ -200,4 +200,34 @@ extension DeleteTests {
         ws.run { ws.router.deleteSelectedShapes() }
         #expect(ws.router.layerTool.selectionIds == [l[2]])
     }
+
+    @Test("⌘A：沒選東西 → 選所有 shape；選了 shape → 選它的所有錨點（不含柄）")
+    func selectAll() {
+        let ws = Workspace()
+        let f  = fixture()
+        let (extra, l) = layered()
+        ws.repo.mutate { $0 = f.stage; $0.objects += extra.objects.filter { !($0 is GridShape || $0 is AxisShape) } }
+        ws.router.focusTool.focusing = "stage.detail.canvas"
+
+        ws.run { ws.router.selectAll() }
+        #expect(ws.router.layerTool.selectionIds == Set([f.path.id] + l))
+
+        ws.router.layerTool.selectionIds = [f.path.id]
+        ws.run { ws.router.selectAll() }
+        #expect(ws.router.anchorTool.selectionIds == Set(f.anchors.map(\.id)))
+        #expect(ws.router.stateTag == "anchor.selected")
+    }
+
+    @Test("系統的 Delete 指令（⌫）：選了點 → 刪點，跟按鍵一樣")
+    func deleteCommand() {
+        let ws = Workspace()
+        let f  = fixture()
+        ws.repo.mutate { $0 = f.stage }
+        ws.router.focusTool.focusing = "stage.detail.canvas"
+        ws.router.layerTool.selectionIds  = [f.path.id]
+        ws.router.anchorTool.selectionIds = [f.anchors[0].id]
+        ws.run { ws.router.deleteCommand() }
+        let p = ws.repo.getStage().objects.first { $0.id == f.path.id } as? ShapePath
+        #expect(p?.points.count == 3)
+    }
 }

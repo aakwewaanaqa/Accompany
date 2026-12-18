@@ -25,4 +25,13 @@ extension Router {
 
     /// 不是 OnKeyCallOp、要另外放行的鍵：進入模式（g、v）、拖曳中的鎖軸和確定／結束
     static let modeKeys : Set<KeyEquivalent> = Set(["g", "v", .escape, .return] + dragModeKeys)
+
+    /// macOS 先把這些鍵變成系統指令（⌫ → Delete），畫布的 onKeyPress 收不到。
+    /// 改由畫布的 onDeleteCommand 呼叫 deleteCommand()，再照一般按鍵送進狀態機
+    static let commandKeys : Set<KeyEquivalent> = [.delete, .deleteForward]
+
+    /// 系統的 Delete 指令 → 當成按了 ⌫（拖曳中、預覽中的規則跟一般按鍵一樣）
+    func deleteCommand() {
+        stateTree.run(.inputKey(.delete, []))
+    }
 }

@@ -9,8 +9,9 @@ import SwiftUI
 
 extension Router {
     /// onKeyPress 只會放行這些鍵。ops 陣列裡的鍵自動加入；不在 ops 裡的（onKey / onKeyToPop）列在這裡。
+    /// 走系統指令的鍵（commandKeys）不放行：它們從 onDeleteCommand 進來，兩條路都收會做兩次
     var listenedKeys : Set<KeyEquivalent> {
-        Set(cameraFlyOps.map(\.key) + drawingOps.map(\.key)).union(Router.modeKeys)
+        Set(cameraFlyOps.map(\.key) + drawingOps.map(\.key)).union(Router.modeKeys).subtracting(Router.commandKeys)
     }
 
     var camTarget : CVec3<Space.World>? {

@@ -107,6 +107,9 @@ extension Stage {
                 }
             })
             .onKeyPress(keys: ws.router.listenedKeys) { press in ws.run { ws.router.forwardKey(press) } }
+            // ⌫、⌘A 會先被 macOS 變成系統指令（Delete、Select All），onKeyPress 收不到 → 在這裡接
+            .onDeleteCommand { ws.run { ws.router.deleteCommand() } }
+            .onCommand(#selector(NSResponder.selectAll(_:))) { ws.run { ws.router.selectAll() } }
         }
     }
 }
