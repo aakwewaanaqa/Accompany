@@ -7,13 +7,14 @@ import SwiftUI
 
 extension Router {
     /// g：在正對相機的平面上自由拖曳；再按 x / y / z 鎖軸，Shift+x / y / z 鎖平面。
+    /// Return 確定；Esc（或 ⌘Z）取消：點回到拖曳前，直接回到選點模式（鎖軸中按也是整段取消）。
     /// 不包 Repo.s.mutate：handle 的 get/set 自己會碰 Repo，包了會撞 exclusivity
     func freeDrag() -> StateChain {
         repo.beginUndoGroup()   // 按 g 到放開：整段拖曳 = 一步 undo（回到選點／相機模式時結束）
         return StateChain { self.stateTag = "anchor.dragging" }
-        .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
+        .guarder { self.isDragging }
         .onKeyToPop(.return, eat: true)
-        .onKeyToPop(.escape, eat: true)
+        .onKeyToPop(.escape, eat: true, onPop: { self.cancelDrag() })
         .onKeyCall(self.screenNudge("o", [ 0, -1]))
         .onKeyCall(self.screenNudge("l", [ 0, +1]))
         .onKeyCall(self.screenNudge("k", [-1,  0]))
@@ -51,9 +52,9 @@ extension Router {
     /// 拖曳中按 Shift+x / y / z：鎖在垂直那條軸的平面上（Shift+Z = xy 平面）。
     func planeDrag(_ key: KeyEquivalent, _ name: String, _ normal: CVec3<Space.World>) -> StateChain {
         let chain = StateChain { self.stateTag = "anchor.dragging.\(name)" }
-        .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
+        .guarder { self.isDragging }
         .onKeyToPop(.return, eat: false)
-        .onKeyToPop(.escape, eat: true)
+        .onKeyToPop(.escape, eat: true, onPop: { self.cancelDrag() })
         .onCursorMove(self.constrainedMove(.plane(normal: normal)))
         return switchDragMode(chain, except: key)
     }
@@ -62,9 +63,9 @@ extension Router {
     /// 把軸投影到螢幕，滑鼠位移沿著它換算成世界距離，所以 anchor 會剛好跟著游標走（跟縮放、視角無關）。
     func axisDrag(_ key: KeyEquivalent, _ name: String, _ axis: CVec3<Space.World>) -> StateChain {
         let chain = StateChain { self.stateTag = "anchor.dragging.\(name)" }
-        .guarder { self.anchorTool.hasSelection && self.focusTool.focusing == "stage.detail.canvas" }
+        .guarder { self.isDragging }
         .onKeyToPop(.return, eat: false)
-        .onKeyToPop(.escape, eat: true)
+        .onKeyToPop(.escape, eat: true, onPop: { self.cancelDrag() })
         .onKeyCall(OnKeyCallOp(key: "o") { self.nudge(axis, +self.initArgs.axisNudgeStep) })
         .onKeyCall(OnKeyCallOp(key: "l") { self.nudge(axis, -self.initArgs.axisNudgeStep) })
         .onCursorMove(self.constrainedMove(.slider(axis: axis)))
@@ -110,4 +111,14 @@ extension Router {
             self.constrainedMove(.free)(offset.c2())   // 跟游標拖曳同一條路：整組剛性平移
         }
     }
+}
+
+extension Router {
+    /// 拖曳模式成立的條件。取消時 undo 群組會關掉 → 各層拖曳模式（含鎖軸／鎖平面）一路彈回選點模式
+    var isDragging : Bool {
+        repo.isUndoGroupOpen && anchorTool.hasSelection && focusTool.focusing == "stage.detail.canvas"
+    }
+
+    /// Esc／⌘Z：取消這次拖曳，點回到拖曳前（不留 redo、不算一步 undo）
+    func cancelDrag() { repo.cancelUndoGroup() }
 }

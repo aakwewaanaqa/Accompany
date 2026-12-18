@@ -92,6 +92,19 @@ final class Repo {
     /// 從這裡開始的 mutate 合成一步，直到 endUndoGroup
     func beginUndoGroup() { groupOpen = true;  groupRecorded = false }
     func endUndoGroup()   { groupOpen = false; groupRecorded = false }
+    var isUndoGroupOpen : Bool { groupOpen }
+
+    /// 取消群組：換回群組開始前的快照（例如拖曳前），然後關掉群組。
+    /// 當作沒發生過：不留 redo、也不算一步 undo。群組裡還沒改過東西 → 只關掉
+    func cancelUndoGroup() {
+        defer { endUndoGroup() }
+        guard groupOpen, groupRecorded, let before = undoStack.popLast() else { return }
+        assert(!isMutating, "mutate 裡不能取消")
+        stage = before
+        updateCanUndo()
+        revision += 1                        // 內容換回去了：文件也要跟著存
+        dirtiness.setDirty()
+    }
 
     private func pushUndo(_ old: Stage) {
         undoStack.append(old)

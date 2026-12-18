@@ -34,7 +34,7 @@ A macOS editor for drawing **vector paths in 3D space**. You draw multi-point B�
 | Close / open the selected path | `z` |
 | Delete selected points (or the selected shapes if no point is selected) | `⌫` |
 | Face the selection's plane | `f` |
-| Grab selected points | `g`, then `x` / `y` / `z` to lock an axis, `Shift`+`X` / `Y` / `Z` to lock a plane; `Return` or `Esc` to finish |
+| Grab selected points | `g`, then `x` / `y` / `z` to lock an axis, `Shift`+`X` / `Y` / `Z` to lock a plane; `Return` to confirm, `Esc` or `⌘Z` to cancel |
 | Look through the scene camera | `v` (again or `Esc` to leave) |
 | Pan camera | `o` / `l` (up / down), `k` / `;` (left / right), `O` / `L` (forward / back) |
 | Orbit camera around selection | `K` / `:` |

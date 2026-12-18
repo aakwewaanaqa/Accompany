@@ -33,8 +33,16 @@ extension Router {
 }
 
 extension Router {
-    /// ⌘Z／⇧⌘Z：換回快照後，選取裡已經不存在的東西拿掉
-    func undo() { repo.undo(); pruneSelection() }
+    /// ⌘Z／⇧⌘Z：換回快照後，選取裡已經不存在的東西拿掉。
+    /// 拖曳中按 ⌘Z = 取消這次拖曳（跟 Esc 一樣），並馬上離開拖曳模式
+    func undo() {
+        if isDragging {
+            cancelDrag()
+            stateTree.run(.pulse)                 // 拖曳模式的條件不成立了 → 現在就彈回選點模式
+            return
+        }
+        repo.undo(); pruneSelection()
+    }
     func redo() { repo.redo(); pruneSelection() }
 
     private func pruneSelection() {
