@@ -103,7 +103,9 @@ final class Repo {
     /// undo／redo 也算修改：revision 加一，文件會存檔
     private func restore(_ s: Stage) {
         assert(!isMutating, "mutate 裡不能 undo／redo")
-        endUndoGroup()
+        // 不關群組（拖曳還沒結束），只重設成「還沒存快照」：
+        // 拖到一半按 ⌘Z 之後繼續拖的那段，會重新合成一步（關掉的話每個游標移動都變一步）
+        groupRecorded = false
         stage = s
         updateCanUndo()
         revision += 1

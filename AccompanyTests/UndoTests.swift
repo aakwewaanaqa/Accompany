@@ -144,4 +144,26 @@ struct UndoTests {
         #expect(ws.repo.revision == 0)
         #expect(!ws.repo.canUndo)
     }
+
+    @Test("拖曳中途 ⌘Z：之後繼續拖的那段仍然合成一步，完成後一次 ⌘Z 就回去")
+    func undoInMiddleOfDrag() {
+        let repo = Repo()
+        let a = addAnchor(repo, [0, 0, 0])                  // 步驟 1：加點
+        func move(_ x: Double) {
+            repo.mutate { s in s.update(a.id, as: AnchorObject.self) { $0.pos = [x, 0, 0].cv3() } }
+        }
+        func x() -> Double? { (repo.getStage().objects.first { $0.id == a.id } as? AnchorObject)?.pos.x }
+
+        repo.beginUndoGroup()                               // 按 g
+        move(1); move(2); move(3)
+        repo.undo()                                         // 拖到一半按 ⌘Z → 回到拖曳前
+        #expect(x() == 0)
+        move(4); move(5); move(6)                           // 繼續拖
+        repo.endUndoGroup()                                 // Return
+
+        repo.undo()                                         // 一次就回到 ⌘Z 之後的位置（拖曳前）
+        #expect(x() == 0)
+        repo.undo()                                         // 再一次 → 加點之前
+        #expect(!has(repo, a.id))
+    }
 }
